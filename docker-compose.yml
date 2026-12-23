@@ -1,0 +1,29 @@
+# Teste em servidor (Coolify: Build Pack "Docker Compose"). Veja "Testar em uma VPS" no README.
+services:
+  recebedor:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      ENDERECO: ${ENDERECO:?}
+      CONTAS_TESTE: ${CONTAS_TESTE:?}
+      LEITURAS: ${LEITURAS:-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGIAO: ${S3_REGIAO:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - dados:/dados
+    expose:
+      - "3010"
+    # O programa nunca toma a maquina inteira: se passar da memoria, so ele reinicia.
+    mem_limit: 1400m
+    memswap_limit: 1400m
+    cpus: 0.8
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+volumes:
+  dados:

@@ -5,9 +5,16 @@ import { fileURLToPath } from 'node:url'
 process.env.TZ ??= 'America/Sao_Paulo'
 process.umask(0o077)
 try { setPriority(10) } catch {} // ler foto pesa: os outros programas do computador passam na frente
-const [{ lerConfiguracao }, { Versoes }, { Contas }, { Portal }, { criarPainel }, { criarWhatsapp }, { lerDocumento }] = await Promise.all(
-  ['nuvem', 'saude', 'contas', 'portal', 'painel', 'whatsapp', 'leitor'].map(m => import(`./${m}.js`)))
+const [{ EntradaTeste, lerContasTeste }, { lerConfiguracao }, { Versoes }, { Contas }, { Portal }, { criarPainel }, { criarWhatsapp }, { lerDocumento }] = await Promise.all(
+  ['acesso', 'nuvem', 'saude', 'contas', 'portal', 'painel', 'whatsapp', 'leitor'].map(m => import(`./${m}.js`)))
 
+// ENDERECO (so o dominio) abre a tela para fora do computador. Exige contas proprias: o Portal local nao existe no servidor.
+const endereco = process.env.ENDERECO?.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase() || null
+let contasTeste
+try {
+  contasTeste = lerContasTeste(process.env.CONTAS_TESTE)
+  if (endereco && !contasTeste) throw new Error('Com ENDERECO, defina também CONTAS_TESTE.')
+} catch (e) { console.error(e.message); process.exit(1) }
 const pasta = process.env.DADOS ?? join(fileURLToPath(new URL('..', import.meta.url)), 'dados')
 const porta = Number(process.env.PORTA ?? 3010)
 const avisar = texto => console.log(new Date().toLocaleTimeString('pt-BR'), texto)
@@ -17,11 +24,11 @@ const versoes = new Versoes(pasta, { avisar })
 const vagas = Number(process.env.LEITURAS) || (availableParallelism() >= 4 && totalmem() > 3.5e9 ? 2 : 1)
 let nuvem = null
 try {
-  nuvem = lerConfiguracao(join(pasta, 's3.env'))
+  nuvem = lerConfiguracao(join(pasta, 's3.env'), process.env)
   if (nuvem) nuvem.testar().then(() => avisar(`S3 funcionando: ${nuvem.bucket}`), e => avisar(`S3 com problema: ${e.message}. Os documentos continuam no computador.`))
 } catch (e) { avisar(e.message) }
-const contas = new Contas(pasta, { versoes, nuvem, criarWhatsapp, lerDocumento, criarPortal: () => new Portal(), dias: Number(process.env.DIAS ?? 180), vagas, avisar, ligar: !process.env.SEM_WHATSAPP })
-criarPainel({ contas, porta })
+const contas = new Contas(pasta, { versoes, nuvem, criarWhatsapp, lerDocumento, criarPortal: () => contasTeste ? new EntradaTeste(contasTeste) : new Portal(), dias: Number(process.env.DIAS ?? 180), vagas, avisar, ligar: !process.env.SEM_WHATSAPP })
+criarPainel({ contas, porta, endereco, teste: !!contasTeste })
   .on('error', e => { console.error(`Não consegui abrir a porta ${porta}: ${e.message}`); process.exit(1) })
-  .listen(porta, '127.0.0.1', () => { avisar(`Painel em http://127.0.0.1:${porta}`); contas.retomar(); if (!process.env.SEM_WHATSAPP) versoes.vigiar() })
+  .listen(porta, endereco ? '0.0.0.0' : '127.0.0.1', () => { avisar(`Painel em ${endereco ? `https://${endereco}` : `http://127.0.0.1:${porta}`}${contasTeste ? ' (teste, sem o Portal)' : ''}`); contas.retomar(); if (!process.env.SEM_WHATSAPP) versoes.vigiar() })
 if (nuvem) setInterval(() => contas.sincronizar(), 5 * 60_000).unref()

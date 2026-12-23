@@ -46,9 +46,13 @@ export class Nuvem {
   }
 }
 
-export function lerConfiguracao(arquivo) {
-  if (!existsSync(arquivo)) return null
+// O arquivo vale mais; sem ele, as variaveis de ambiente (servidor).
+export function lerConfiguracao(arquivo, env = {}) {
+  if (!existsSync(arquivo)) return env.S3_BUCKET ? montar(env) : null
   try { chmodSync(arquivo, 0o600) } catch {}
   const c = Object.fromEntries(readFileSync(arquivo, 'utf8').split(/\r?\n/).map(l => /^(S3_\w+)=(.*)$/.exec(l.trim())?.slice(1)).filter(Boolean))
+  return montar(c)
+}
+function montar(c) {
   return new Nuvem({ bucket: c.S3_BUCKET, regiao: c.S3_REGIAO, id: c.S3_ACCESS_KEY_ID, segredo: c.S3_SECRET_ACCESS_KEY, antigos: c.S3_ANTIGOS === '1', cacheMB: Number(c.S3_CACHE_MB) || 200 })
 }

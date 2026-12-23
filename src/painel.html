@@ -62,8 +62,8 @@ dialog{border:0;border-radius:14px;padding:22px;max-width:min(480px,92vw);color:
 </main>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e}
-const pedir=async(u,c)=>{const r=await fetch(u,c&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}),j=await r.json();if(j?.entrar)porta(true);if(!r.ok)throw Object.assign(Error(j?.erro),{entrar:j?.entrar});return j}
-const porta=f=>{$('#porta').hidden=!f;$('main').hidden=f;$('#sair').hidden=$('#apagar').hidden=$('#verHist').hidden=$('#verSaude').hidden=f;if(f)document.title='WhatsApp para o Portal';if(f){$('#reconectar').hidden=true;$('#usuario').textContent=$('#conta').textContent='';$('#fase').hidden=true}}
+const pedir=async(u,c)=>{const r=await fetch(u,c&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}),j=await r.json();if(j?.entrar)porta(true,j.teste);if(!r.ok)throw Object.assign(Error(j?.erro),{entrar:j?.entrar});return j}
+const porta=(f,teste)=>{if(teste){$('#porta h2').textContent='Entre com a sua conta de teste';$('#porta input[name=email]').placeholder='E-mail'}$('#porta').hidden=!f;$('main').hidden=f;$('#sair').hidden=$('#apagar').hidden=$('#verHist').hidden=$('#verSaude').hidden=f;if(f)document.title='WhatsApp para o Portal';if(f){$('#reconectar').hidden=true;$('#usuario').textContent=$('#conta').textContent='';$('#fase').hidden=true}}
 // Janela da propria pagina: as do navegador podem ser bloqueadas, e ai o clique nao faz nada.
 const janela=(texto,botoes)=>new Promise(ok=>{const d=el('dialog',{},el('p',{textContent:texto}),el('div',{className:'opcoes'},...botoes.map(([v,t,c,ajuda])=>el('button',{type:'button',className:c||'',onclick:()=>d.close(v)},el('b',{textContent:t}),...(ajuda?[el('small',{textContent:ajuda})]:[])))));d.onclose=()=>{ok(d.returnValue);d.remove()};document.body.append(d);d.showModal()})
 const perguntar=async t=>await janela(t,[['','Cancelar'],['sim','Continuar','p']])==='sim',mostrar=t=>janela(t,[['','Entendi','p']])
@@ -227,6 +227,7 @@ function fichaMotorista(f,indice,total){
  const tudo=el('div',{},...secoes),corpo=v?el('div',{className:'comdoc'},v.caixa,tudo):tudo;v?.iniciar()
  const enviar=bot('enviar','Enviar ao Portal',{className:'p'}),feito=()=>{enviar.disabled=true;mudar(enviar,'certo','Enviada ao Portal');x.querySelectorAll('.sim').forEach(b=>b.hidden=true);campos.flat().forEach(i=>i.readOnly=true)
   aviso.replaceWith(el('div',{className:'aviso'},el('p',{},`Enviada em ${quando(f.enviada.quando)}, com ${f.enviada.documentos} documento(s). Para conferir e aprovar, abra Transportes › Documentos recebidos. `,bot('fora','Abrir o Portal',{href:'http://127.0.0.1:3000/portal_rh/',target:'_blank',rel:'noopener'}))))}
+ if(E.teste){enviar.disabled=true;mudar(enviar,'enviar','Envio desligado no teste')}
  enviar.onclick=async()=>{const duv=campos.flat().filter(i=>i.dataset.estado==='conferir').length
   if(duv&&!await perguntar(`Há ${duv} dado(s) em dúvida, em amarelo, que você ainda não confirmou. Eles vão para o Portal marcados para conferir. Enviar assim mesmo?`))return
   enviar.disabled=true;aviso.textContent=''

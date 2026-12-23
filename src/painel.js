@@ -1,16 +1,18 @@
-// Tela local. Escuta so em 127.0.0.1. Cada conta de admin do Portal so enxerga o proprio WhatsApp.
+// Tela local, ou em servidor atras de um proxy com HTTPS (endereco). Cada conta de admin do Portal so enxerga o proprio WhatsApp.
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import QRCode from 'qrcode'
 import { gerarXlsx } from './planilha.js'
+import { Freio } from './acesso.js'
 import { CAMPOS, OBRIGATORIOS } from './campos.js'
 
 const HTML = readFileSync(new URL('./painel.html', import.meta.url))
 
 const BISCOITO = 'recebedor_sessao'
 
-export function criarPainel({ contas, porta }) {
-  const hosts = () => { const p = srv.address()?.port ?? porta; return [`127.0.0.1:${p}`, `localhost:${p}`] }
+export function criarPainel({ contas, porta, endereco = null, teste = false }) {
+  const freio = new Freio()
+  const hosts = () => { const p = srv.address()?.port ?? porta; return endereco ? [endereco] : [`127.0.0.1:${p}`, `localhost:${p}`] }
   const acoes = {
     '/previa': (c, { conversas }) => { const r = conversas.buscar(c), escondidas = c.minhas ? 0 : conversas.buscar({ ...c, minhas: true }).length - r.length, n = t => r.filter(m => m.tipo === t).length; return { mensagem: n('mensagem'), imagem: n('imagem'), documento: n('documento'), escondidas } },
     '/extrair': (c, { extracao }) => ({ total: extracao.iniciar(c) }),
@@ -42,13 +44,15 @@ export function criarPainel({ contas, porta }) {
       return r
     }
   }
-  const biscoito = (res, sid) => res.setHeader('Set-Cookie', `${BISCOITO}=${sid}; Path=/; HttpOnly; SameSite=Strict${sid ? '' : '; Max-Age=0'}`)
+  const biscoito = (res, sid) => res.setHeader('Set-Cookie', `${BISCOITO}=${sid}; Path=/; HttpOnly; SameSite=Strict${endereco ? '; Secure' : ''}${sid ? '' : '; Max-Age=0'}`)
   const srv = createServer(async (req, res) => {
     const json = (dados, codigo = 200) => { res.writeHead(codigo, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(dados)) }
     try {
       res.setHeader('X-Content-Type-Options', 'nosniff')
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Referrer-Policy', 'no-referrer')
+      if (req.url === '/vivo') return json({ ok: true }) // para o servidor saber que o programa esta de pe
+      if (endereco) res.setHeader('Strict-Transport-Security', 'max-age=31536000')
       if (!hosts().includes(req.headers.host)) return json({ erro: 'endereço recusado' }, 403) // outro site apontando para ca
       const { pathname } = new URL(req.url, 'http://x')
       const sid = (req.headers.cookie ?? '').match(/(?:^|;\s*)recebedor_sessao=([0-9a-f]{64})(?:;|$)/)?.[1]
@@ -58,14 +62,14 @@ export function criarPainel({ contas, porta }) {
           return res.end(HTML)
         }
         const s = await contas.sessao(sid, pathname !== '/estado')
-        if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true }, 401)
+        if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true, teste }, 401)
         const { conversas, armazem, extracao, estado } = s.ctx
         if (pathname === '/estado') {
           contas.visto(s.ctx)
           return json({
             fase: estado.fase, erro: estado.erro, conta: estado.conta, progresso: estado.historico ?? null, aviso: estado.avisos.at(-1)?.texto ?? '',
             qr: estado.qr ? await QRCode.toDataURL(estado.qr, { width: 280, margin: 2 }) : null, ...conversas.resumo(),
-            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao()), atual: extracao.atual
+            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, teste, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao()), atual: extracao.atual
           })
         }
         if (pathname === '/contatos') return json(conversas.contatos())
@@ -82,25 +86,29 @@ export function criarPainel({ contas, porta }) {
       if (req.method !== 'POST' || (!['/planilha', '/entrar', '/sair'].includes(pathname) && !Object.hasOwn(acoes, pathname))) return json({ erro: 'não encontrado' }, 404)
       if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return json({ erro: 'formato' }, 415)
       const o = req.headers.origin
-      if (o && !hosts().some(h => o === `http://${h}`)) return json({ erro: 'origem' }, 403)
+      if (o && !hosts().some(h => o === `${endereco ? 'https' : 'http'}://${h}`)) return json({ erro: 'origem' }, 403)
       const partes = []; let n = 0
       for await (const p of req) { partes.push(p); if ((n += p.length) > 1e6) return json({ erro: 'grande demais' }, 413) }
       const corpo = JSON.parse(Buffer.concat(partes).toString() || '{}')
       if (pathname === '/entrar') {
-        const novo = await contas.entrar(String(corpo.email ?? ''), String(corpo.senha ?? ''))
+        // Atras do proxy, o ultimo da lista e quem o proxy viu; os anteriores qualquer um inventa.
+        const ip = (endereco && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress, email = String(corpo.email ?? ''), chaves = [`ip ${ip}`, `email ${email.trim().toLowerCase()}`]
+        freio.conferir(chaves); freio.errou(chaves) // conta antes: varias ao mesmo tempo nao furam o limite
+        const novo = await contas.entrar(email, String(corpo.senha ?? ''))
+        freio.acertou(chaves)
         if (sid) await contas.sair(sid)
         biscoito(res, novo)
         return json({})
       }
       if (pathname === '/sair') { await contas.sair(sid); biscoito(res, ''); return json({}) }
       const s = await contas.sessao(sid)
-      if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true }, 401)
+      if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true, teste }, 401)
       if (pathname === '/planilha') {
         res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
         return res.end(gerarXlsx(['Etapa', 'Campo', 'Valor'], (corpo.linhas ?? []).map(l => l.slice(0, 3).map(String))))
       }
       json(await acoes[pathname](corpo, s.ctx, s.portal))
-    } catch (e) { if (!res.headersSent) json({ erro: e.message }, 400); else res.destroy() }
+    } catch (e) { if (!res.headersSent) json({ erro: e.message }, e.codigo ?? 400); else res.destroy() }
   })
   return srv
 }

@@ -21,7 +21,7 @@ Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contat
 - A conta é conferida no Portal a cada minuto de uso: bloqueada ou sem papel de admin, perde o acesso à tela. O WhatsApp dela continua ligado até remover o aparelho.
 - As fichas enviadas ao Portal são compartilhadas: quem tem permissão em Transportes vê todas.
 - Dados da versão anterior ficam parados até um admin clicar em **É meu, usar nesta conta**.
-- A tela só abre neste computador. Para cada admin usar do próprio computador, o programa precisa ir para um servidor com HTTPS.
+- A tela só abre neste computador, a menos que `ENDERECO` esteja definido (servidor com HTTPS na frente).
 
 Quem já tinha a versão 0.1: o histórico só vem ao conectar. Clique em **Conectar de novo e trazer o histórico** e leia o QR.
 
@@ -61,6 +61,18 @@ O aviso aparece só nesta tela. Se ela estiver fechada, ninguém é avisado.
 - Cada contato gera ao menos uma ficha. O envio usa a importação em rascunho do Portal: nada vira cadastro sem revisão lá.
 - Só grava no Portal local. Usar na produção depende de decisão da TI e do RH.
 - Colaborador: o número da CNH e a validade não existem na importação do Portal: preencha na ficha do colaborador.
+
+## Testar em uma VPS (Coolify)
+
+Serve para testar sem o Portal: as contas são definidas na variável `CONTAS_TESTE` e o envio de fichas fica desligado (dá para baixar a planilha).
+
+1. DNS: crie `whatsapp.seudominio` apontando para o IP da VPS.
+2. Coolify: novo recurso a partir deste repositório, Build Pack **Docker Compose**.
+3. Domínio do serviço `recebedor`: `https://whatsapp.seudominio:3010` (o `:3010` é a porta de dentro; na internet fica 443).
+4. Variáveis: `ENDERECO=whatsapp.seudominio`, `CONTAS_TESTE=email:senha;email:senha` (12 caracteres ou mais). S3 é opcional: `S3_BUCKET`, `S3_REGIAO`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+5. Publique. Os dados ficam no volume `dados`: não o apague, ou será preciso ler o QR de novo.
+
+Limites: 1,4 GB de memória e 0,8 núcleo (`docker-compose.yml`). Seis senhas erradas bloqueiam por 15 minutos. Trocar o e-mail de uma conta cria outra pasta. Não use a mesma ligação de WhatsApp em dois lugares copiando a pasta `dados`.
 
 ## Documentos no S3 (opcional)
 
