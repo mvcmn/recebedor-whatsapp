@@ -1,0 +1,14 @@
+# Dependencias
+node_modules/
+
+# Conversas, documentos, sessao do WhatsApp e chave do S3: NUNCA sobem
+dados/
+*.env
+*.env.*
+*.db
+*.db-*
+creds.json
+*.pem
+*.key
+
+*.log

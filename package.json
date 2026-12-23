@@ -1,0 +1,24 @@
+{
+  "name": "recebedor-whatsapp",
+  "version": "0.17.0",
+  "private": true,
+  "type": "module",
+  "description": "Piloto: escolhe contatos e periodo no WhatsApp (nao oficial), extrai e manda para rascunho no Portal local. Nunca envia mensagem.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test testes/*.test.js"
+  },
+  "dependencies": {
+    "@tesseract.js-data/por": "1.0.0",
+    "baileys": "7.3.0",
+    "fflate": "0.8.4",
+    "pino": "9.14.0",
+    "qrcode": "1.5.4",
+    "sharp": "0.35.6",
+    "tesseract.js": "7.0.0",
+    "unpdf": "1.9.1"
+  }
+}

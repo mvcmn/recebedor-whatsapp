@@ -1,0 +1,278 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WhatsApp para o Portal</title>
+<style>
+:root{--v:#d91a14;--t:#43433f;--c:#67676b;--b:#e2e5ea}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;background:#f5f7fa;color:var(--t);padding-bottom:40px}
+header{background:#fff;border-bottom:1px solid var(--b);padding:14px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}header .f{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;color:var(--v)}h2{font-size:17px;margin:0 0 4px}h3{font-size:15px;margin:0}
+#fase{padding:3px 12px;border-radius:99px;background:#e5e7eb;font-size:13px;font-weight:600}#fase.ok{background:#dcfce7;color:#166534}#fase.ruim{background:#fee2e2;color:#991b1b}
+main{max-width:1080px;margin:22px auto;padding:0 16px}section{background:#fff;border:1px solid var(--b);border-radius:14px;padding:20px;margin-bottom:18px}
+p{margin:0 0 12px}.c{color:var(--c);font-size:13px}.aviso{background:#fff7e6;border:1px solid #f3d9a4;border-radius:10px;padding:12px 14px;margin:12px 0}.erro{color:#991b1b}.aviso p:last-child{margin:0}
+button,a.bt{font:inherit;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid #cfd4dc;background:#fff;color:var(--t);cursor:pointer;text-decoration:none;display:inline-block}button.p{background:var(--v);border-color:var(--v);color:#fff;font-weight:600}button:disabled{opacity:.5;cursor:default}
+input:not([type=checkbox]){font:inherit;padding:8px 10px;border:1px solid #cfd4dc;border-radius:9px;width:100%;background:#fff;color:inherit}input[type=checkbox]{width:17px;height:17px;accent-color:var(--v);flex:none;margin:0}
+:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+.barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}.barra>input{flex:1 1 220px}.barra label{display:flex;gap:7px;align-items:center}.barra .data{flex:0 1 190px}.barra .data label{display:block}.cx{display:flex;gap:6px;position:relative}.cx button{padding:6px 10px}.cx [type=date]{position:absolute;right:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+#lista{max-height:340px;overflow:auto;border:1px solid var(--b);border-radius:10px}#lista label{display:flex;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid #f0f1f3;cursor:pointer}#lista label:hover{background:#fafbfc}#lista label>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.g{margin-top:16px}.g .cab{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--b)}
+.it{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f0f1f3;align-items:flex-start}.it>div{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.it img{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--b)}.it .pdf{width:96px;height:72px;border-radius:8px;background:#eef0f3;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--c);text-decoration:none}
+.pergunta{position:sticky;bottom:12px;background:#fff;border:2px solid var(--v);border-radius:14px;padding:16px 18px;margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.1)}.pergunta b{flex:1 1 260px}
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}.campos span{display:block;font-size:13px;margin-bottom:3px}.campos small{color:var(--c)}.campos .achou input{border-color:#7ea6d8;background:#f3f8ff}.campos .feito input{border:2px solid #2f8f57!important;background:#e3f6ea!important}.campos .feito small.nota{color:#166534}.campos .sim{color:#2f8f57}.campos .feito .sim{background:#2f8f57;border-color:#2f8f57;color:#fff}
+details{margin:12px 0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7fa;border-radius:10px;padding:12px;font:13px/1.5 ui-monospace,monospace;max-height:300px;overflow:auto}
+fieldset .campos{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}fieldset .cx button{font-size:13px}.duvida input{border-color:#c98a00!important;background:#fff6dc!important}.campos small.nota{color:#8a5a00;font-weight:600}fieldset{border:1px solid var(--b);border-radius:12px;padding:4px 16px 6px;margin:14px 0;min-width:0}legend{font-weight:700;padding:0 6px}.campos small{display:block;overflow-wrap:anywhere}
+.comdoc{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}main:has(.comdoc){max-width:1560px}
+@media(min-width:1000px){.comdoc{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.visor{position:sticky;top:12px}}
+.visor{border:1px solid var(--b);border-radius:12px;padding:12px;margin:14px 0;background:#fff}.visor .abas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;max-height:110px;overflow:auto}.visor .abas button{font-size:13px;padding:5px 11px;text-align:left;overflow-wrap:anywhere}.visor .abas [aria-pressed=true]{border-color:var(--v);color:var(--v);font-weight:600}
+.visor .tela{height:min(70vh,760px);overflow:auto;background:#eef0f3;border-radius:9px;margin-top:8px}.visor canvas{display:block;margin:0 auto}.visor .tela.imagem{cursor:grab;touch-action:none;user-select:none}.visor .tela.pegando{cursor:grabbing}.visor iframe{width:100%;height:100%;border:0;display:block}.visor .tela p{padding:16px}.visor .barra{margin:0;gap:6px}.visor .barra button,.visor .barra a{font-size:13px;padding:5px 11px}.visor .barra .fim{margin-left:auto}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}button .ic+span,a.bt .ic+span{margin-left:6px}h2 .ic,legend .ic,h3 .ic{margin-right:7px;color:var(--v)}
+.topo{display:flex;align-items:center;gap:10px}.topo h2{flex:1;min-width:0}.mini{padding:5px 11px;font-size:13px}section.fechada>:not(.topo):not(#aberta){display:none!important}
+.comdoc.semdoc{grid-template-columns:minmax(0,1fr)}.comdoc.semdoc .visor{position:static;margin-bottom:0}.semdoc .visor>:not(.topo){display:none!important}
+.campos button span{display:inline;font-size:inherit;margin-bottom:0}
+.linha{display:flex;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid #f0f1f3;flex-wrap:wrap}.linha>div{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.selo{display:inline-block;padding:1px 9px;border-radius:99px;background:#eef0f3;font-size:12px;font-weight:600;margin-right:6px}.selo.ok{background:#dcfce7;color:#166534}.selo.duv{background:#fff1cc;color:#7a4e00}
+#verSaude.atencao{border-color:#c98a00;background:#fff6dc;color:#7a4e00;font-weight:600}#verSaude.parado{border-color:#991b1b;background:#fee2e2;color:#991b1b;font-weight:600}.selo.ruim{background:#fee2e2;color:#991b1b}
+dialog{border:0;border-radius:14px;padding:22px;max-width:min(480px,92vw);color:inherit;box-shadow:0 20px 60px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(0,0,0,.45)}dialog p{margin:0 0 16px;overflow-wrap:anywhere}.opcoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}.opcoes b{font-weight:600}.opcoes small{display:block;font-weight:400;margin-top:3px}.opcoes button:has(small){flex:1 1 100%;text-align:left}
+.pessoas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin:12px 0}.pessoa{border:1px solid var(--b);border-radius:12px;padding:12px 14px;min-width:0}.pessoa ul{list-style:none;margin:8px 0 0;padding:0}.lixo{padding:5px 8px}.lixo:hover{border-color:#991b1b;color:#991b1b}.pessoa li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:3px 9px;padding:8px 0;border-top:1px solid #f0f1f3;overflow-wrap:anywhere}.pessoa select{grid-column:2;font:inherit;font-size:13px;padding:4px 6px;border:1px solid #cfd4dc;border-radius:8px;background:#fff;color:inherit;max-width:100%;width:max-content}
+.ficha{border:1px solid var(--b);border-radius:14px;padding:14px 16px;margin-top:18px}.ficha .cab{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cx button{white-space:nowrap;flex:none}.cx input{min-width:0}.ficha .cab h3{flex:1 1 200px}.ficha.fechada>:not(.cab){display:none!important}
+#qr img{display:block;margin:10px 0;max-width:100%}.entrar{display:grid;gap:10px;max-width:340px;margin:12px 0}progress{width:100%;accent-color:var(--v)}
+</style></head><body>
+<header><h1>WhatsApp para o Portal</h1><span id="fase">…</span><span class="c" id="conta"></span><div class="f"><span class="c" id="usuario" style="align-self:center"></span><button id="verSaude" data-ic="saude" hidden>Situação</button><button id="verHist" data-ic="historico" hidden>Histórico</button><button id="reconectar" data-ic="girar" hidden>Conectar de novo</button><button id="apagar" data-ic="lixo" hidden>Apagar dados</button><button id="sair" data-ic="sair" hidden>Sair</button></div></header>
+<section id="porta" hidden style="max-width:420px;margin:40px auto"><h2>Entre com a sua conta do Portal</h2><p class="c">Cada administrador tem o próprio WhatsApp aqui. Os contatos e documentos de um não aparecem para o outro.</p>
+<form class="entrar" id="login"><input name="email" type="email" placeholder="E-mail do Portal" aria-label="E-mail do Portal" autocomplete="username" required><input name="senha" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required><button class="p">Entrar</button><p class="erro" role="alert"></p></form></section>
+<main hidden>
+<div class="aviso" id="antiga" hidden><p><b>Já existe um WhatsApp conectado neste computador, de antes de haver uma conexão por conta.</b> Se foi você que conectou, pode continuar com ele sem ler o QR de novo.</p><button class="p">É meu, usar nesta conta</button></div>
+<section id="qr" hidden><h2>Conectar o WhatsApp</h2><img alt="Código QR para conectar o WhatsApp"><p class="c">No celular: WhatsApp › Aparelhos conectados › Conectar um aparelho.</p></section>
+<section id="saude" hidden><div class="topo"><h2 data-ic="saude">Situação do WhatsApp</h2><button id="testar" class="mini" data-ic="girar">Testar agora</button></div><div id="checagens"></div><p class="c" id="quandoTeste" style="margin:8px 0 0"></p></section>
+<div class="aviso" id="erro" hidden></div>
+<div class="aviso" id="hist" hidden><p><b>Falta trazer as conversas antigas.</b> O WhatsApp só manda o histórico no momento em que o aparelho é conectado. Conecte de novo uma vez e leia o QR.</p><button class="p">Conectar de novo e trazer o histórico</button></div>
+
+<section id="s0" hidden><h2 data-ic="historico">Histórico de extrações</h2><p class="c">Tudo o que você extraiu, com as fichas e o que foi corrigido. Fica guardado por 180 dias.</p><div id="historico"></div><div id="copia" class="barra" hidden><span class="c" style="flex:1 1 260px" role="status"></span><button id="copiarJa" class="mini" data-ic="enviar">Fazer cópia agora</button><button id="recuperar" class="mini" data-ic="baixar">Recuperar do S3</button></div></section>
+
+<section id="s1"><h2 data-ic="pessoa">1. Escolha os contatos</h2><p class="c" id="resumo"></p>
+<div class="barra"><input id="busca" type="search" placeholder="Buscar nome ou número" aria-label="Buscar nome ou número"><label><input type="checkbox" id="comMsg" checked> Só com mensagens</label><button id="limpar">Limpar seleção</button></div>
+<div id="lista"></div><p class="c" id="sel" style="margin:10px 0 0"></p></section>
+
+<section id="s2"><h2 data-ic="calendario">2. Escolha o período e o que extrair</h2>
+<div class="barra"><div class="data"><label for="de">De</label><div class="cx"><input id="de" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off"><button type="button" aria-label="Abrir calendário: De">📅</button><input type="date" tabindex="-1" aria-hidden="true"></div></div><div class="data"><label for="ate">Até</label><div class="cx"><input id="ate" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off"><button type="button" aria-label="Abrir calendário: Até">📅</button><input type="date" tabindex="-1" aria-hidden="true"></div></div>
+<label><input type="checkbox" name="tipo" value="mensagem" checked> Mensagens</label><label><input type="checkbox" name="tipo" value="imagem" checked> Imagens</label><label><input type="checkbox" name="tipo" value="documento" checked> Documentos</label><label><input type="checkbox" id="minhas"> Incluir o que eu enviei</label></div>
+<div class="barra"><button class="p" id="extrair" data-ic="baixar">Extrair</button><span class="c" id="previa"></span></div><progress id="prog" hidden></progress></section>
+
+<section id="s3" hidden><h2 data-ic="arquivo">3. O que foi extraído</h2><p class="c">Pode deixar documentos de várias pessoas marcados: eles são separados pelo CPF, nome e placa, uma ficha para cada uma.</p><div class="barra" id="aberta"><span class="c"></span><button id="nova" class="mini" data-ic="mais">Nova extração</button></div><div id="itens"></div>
+<div class="pergunta" id="pergunta" hidden><b>Quer preencher a ficha do motorista com os itens marcados?</b><button id="nao">Agora não</button><button class="p ler" data-ic="magica">Preencher automaticamente</button><span class="c" id="adiantados" style="flex:1 1 100%" hidden></span></div><div id="lendo" role="status" hidden><p></p><progress></progress></div><p class="erro" id="falha" role="alert" hidden></p></section>
+
+<section id="s4" hidden><h2 data-ic="ver">4. Confira os dados</h2><p class="c"><b>Confira sempre com o documento.</b> Azul: lido, falta conferir. Amarelo: em dúvida, confira com atenção. Branco: preencha à mão. <b>Verde: conferido por você.</b> Clique no ✓ de cada campo, ou aperte Enter nele, para confirmar.</p><div id="fichas"></div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e}
+const pedir=async(u,c)=>{const r=await fetch(u,c&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)}),j=await r.json();if(j?.entrar)porta(true);if(!r.ok)throw Object.assign(Error(j?.erro),{entrar:j?.entrar});return j}
+const porta=f=>{$('#porta').hidden=!f;$('main').hidden=f;$('#sair').hidden=$('#apagar').hidden=$('#verHist').hidden=$('#verSaude').hidden=f;if(f)document.title='WhatsApp para o Portal';if(f){$('#reconectar').hidden=true;$('#usuario').textContent=$('#conta').textContent='';$('#fase').hidden=true}}
+// Janela da propria pagina: as do navegador podem ser bloqueadas, e ai o clique nao faz nada.
+const janela=(texto,botoes)=>new Promise(ok=>{const d=el('dialog',{},el('p',{textContent:texto}),el('div',{className:'opcoes'},...botoes.map(([v,t,c,ajuda])=>el('button',{type:'button',className:c||'',onclick:()=>d.close(v)},el('b',{textContent:t}),...(ajuda?[el('small',{textContent:ajuda})]:[])))));d.onclose=()=>{ok(d.returnValue);d.remove()};document.body.append(d);d.showModal()})
+const perguntar=async t=>await janela(t,[['','Cancelar'],['sim','Continuar','p']])==='sim',mostrar=t=>janela(t,[['','Entendi','p']])
+const tentar=f=>async e=>{try{await f(e)}catch(x){mostrar(x.message)}}
+const quando=n=>new Date(n).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)
+// Icones em linha, desenhados aqui (nada vem de fora).
+const IC={saude:'M3 12h4l2-6 4 12 2.500-6H21',historico:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',girar:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',lixo:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',sair:'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',pessoa:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 20c1-4 4-5 8-5s7 1 8 5',calendario:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',arquivo:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',ver:'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',mais:'M12 5v14M5 12h14',menos:'M5 12h14',baixar:'M12 4v11M7 11l5 5 5-5M4 20h16',magica:'M5 19L16 8M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.3L21 14l-1.300.7L19 16l-.7-1.300L17 14l1.300-.7z',enviar:'M21 3L10 14M21 3l-7 18-4-7-7-4z',copiar:'M9 9h11v11H9zM5 15H4V4h11v1',fora:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',fechar:'M6 15l6-6 6 6',abrir:'M6 9l6 6 6-6',certo:'M5 12l5 5 9-10',caminhao:'M2 6h11v10H2zM13 9h4l4 4v3h-8M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4',casa:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',cartao:'M3 5h18v14H3zM8 11a2 2 0 1 0 0-.1M5.500 16c.5-2 4.500-2 5 0M14 10h4M14 14h4',dinheiro:'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',busca:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5'}
+const ic=n=>{const x='http://www.w3.org/2000/svg',e=document.createElementNS(x,'svg'),p=document.createElementNS(x,'path');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('class','ic');e.setAttribute('aria-hidden','true');p.setAttribute('d',IC[n]);e.append(p);return e}
+const bot=(n,t,p={})=>{const b=el(p.href?'a':'button',{...(p.href?{className:'bt'}:{type:'button'}),...p},ic(n),el('span',{textContent:t}));return b}
+const mudar=(b,n,t)=>b.replaceChildren(ic(n),el('span',{textContent:t}))
+const icDoc=t=>/CNH|RG|PIS/.test(t)?'cartao':/CRLV/.test(t)?'caminhao':/resid/i.test(t)?'casa':/VPO|Nota/.test(t)?'dinheiro':'arquivo'
+$$('[data-ic]').forEach(b=>{const t=b.textContent;b.replaceChildren(ic(b.dataset.ic),b.tagName==='H2'?t:el('span',{textContent:t}))})
+const lembrar=(c,v)=>{try{if(v===undefined)return localStorage.getItem(c);localStorage.setItem(c,v)}catch{return null}}
+// Cada passo pode ser minimizado.
+const dobrar=(alvo,b,f)=>{alvo.classList.toggle('fechada',f);mudar(b,f?'abrir':'fechar',f?'Mostrar':'Minimizar');b.setAttribute('aria-expanded',String(!f))}
+$$('#s1,#s2,#s3,#s4').forEach(x=>{const h=x.querySelector('h2'),b=bot('fechar','Minimizar',{className:'mini'});x.prepend(el('div',{className:'topo'},h,b));b.onclick=()=>dobrar(x,b,!x.classList.contains('fechada'));x.dobrar=f=>dobrar(x,b,f);b.setAttribute('aria-expanded','true');b.setAttribute('aria-label','Minimizar ou mostrar: '+h.textContent)})
+// 5512999999999 -> +55 (12) 99999-9999. Numero de outro pais ou incompleto fica como veio.
+const fone=n=>{const m=/^55(\d\d)(\d{4,5})(\d{4})$/.exec(n||'');return m?`+55 (${m[1]}) ${m[2]}-${m[3]}`:/^\d{8,15}$/.test(n||'')?'+'+n:n||''}
+const FASES={ESPERANDO:'Iniciando',INICIANDO:'Iniciando',QR:'Aguardando leitura do QR',CONECTADO:'Conectado',DESCONECTADO:'Reconectando',PARADO:'Parado'}
+let primeira=true,ocupado=false,contatos=[],escolhidos=new Set,assinatura='',E={},rodava=false
+let H=null
+const nomeDe=id=>{const c=contatos.find(x=>x.id===id);return c?.nome||fone(c?.numero)||H?.contatos.find(x=>x.id===id)?.nome||'Contato sem nome'}
+// O calendario do navegador segue o idioma dele (as vezes mes/dia). O campo de texto mostra sempre dia/mes/ano.
+const br=s=>s.split('-').reverse().join('/')
+const paraIso=s=>{const m=/^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s);if(!m)return '';const d=new Date(+m[3],m[2]-1,+m[1]);return d.getDate()===+m[1]&&d.getMonth()===m[2]-1?`${m[3]}-${m[2]}-${m[1]}`:''}
+$('#ate').value=br(iso(new Date));$('#de').value=br(iso(new Date(Date.now()-7*864e5)))
+$$('#s2 .cx').forEach(x=>{const [t,b,d]=x.children
+ t.oninput=()=>{const n=t.value.replace(/\D/g,'').slice(0,8);if(t.selectionStart===t.value.length)t.value=[n.slice(0,2),n.slice(2,4),n.slice(4)].filter(Boolean).join('/')}
+ b.onclick=()=>{d.value=paraIso(t.value);d.showPicker()}
+ d.oninput=()=>{if(d.value){t.value=br(d.value);previa()}}})
+
+async function ver(){
+ try{E=await pedir('/estado')}catch(x){if(x.entrar)return;$('#fase').hidden=false;$('#fase').textContent='Programa desligado';$('#fase').className='ruim';return}
+ porta(false);$('#usuario').textContent=E.portal;$('#antiga').hidden=!E.antiga;$('#fase').hidden=false
+ $('#fase').textContent=FASES[E.fase]||E.fase;$('#fase').className=E.fase==='CONECTADO'?'ok':E.fase==='PARADO'?'ruim':''
+ const on=E.fase==='CONECTADO';$('#conta').textContent=on&&E.conta?'Número '+fone(E.conta):''
+ $('#qr').hidden=!E.qr;if(E.qr&&$('#qr img').src!==E.qr)$('#qr img').src=E.qr
+ $('#erro').hidden=!E.erro;$('#erro').textContent=E.erro||'';$('#hist').hidden=!on||E.temHistorico;$('#reconectar').hidden=!on
+ $('#resumo').textContent=E.contatos?`${E.contatos} contatos e ${E.mensagens} mensagens guardadas${E.desde?', desde '+new Date(E.desde).toLocaleDateString('pt-BR'):''}.`+(E.progresso!=null&&E.progresso<100?` Recebendo histórico: ${E.progresso}%.`:''):'Os contatos aparecem aqui depois de conectar. Pode levar alguns minutos.'
+ mostrarSaude(E.saude)
+ const a=E.contatos+'/'+E.mensagens;if(a!==assinatura){assinatura=a;contatos=await pedir('/contatos');listar();previa()}
+ const x=E.extracao;$('#prog').hidden=!x.rodando;$('#prog').max=x.total||1;$('#prog').value=x.feitos;$('#extrair').disabled=x.rodando
+ if(x.rodando)$('#previa').textContent=`Extraindo ${x.feitos} de ${x.total}…`
+ const d=E.adiantados;$('#adiantados').hidden=!d;if(d)$('#adiantados').textContent=`Já estou lendo os documentos: ${d.prontos} de ${d.total} prontos. Pode clicar quando quiser.`
+ const l=E.leitura;$('#lendo').hidden=!l;$('.ler').disabled=!!l;$('#falha').hidden=!E.erroLeitura||!!l;$('#falha').textContent=E.erroLeitura?'Não consegui terminar a leitura: '+E.erroLeitura:'';if(l){$('#lendo p').textContent=l.total?`Lendo ${Math.min(l.feitos+1,l.total)} de ${l.total} documentos.`+(l.outros?` Há mais ${l.outros===1?'1 pessoa':l.outros+' pessoas'} na fila; os documentos se alternam.`:'')+(l.segundos?` Falta ${l.segundos<60?'menos de 1 minuto':'cerca de '+Math.ceil(l.segundos/60)+' min'}. Pode sair desta página: a leitura continua.`:''):'Lendo as mensagens…';$('#lendo progress').max=l.total||1;$('#lendo progress').value=l.feitos}
+ // Volta para onde estava depois de atualizar a pagina, e quando a extracao ou a leitura termina.
+ if(!x.rodando&&!l&&!ocupado&&(primeira||rodava)){const era=primeira;primeira=false;if(E.atual&&(era||H?.id!==E.atual||rodava))await reabrir(E.atual,!era);else if(rodava)mostrarItens([]);previa()}
+ rodava=x.rodando||!!l
+}
+function listar(){
+ const b=$('#busca').value.toLowerCase(),n=b.replace(/\D/g,''),v=contatos.filter(c=>(!$('#comMsg').checked||c.total)&&(!b||c.nome.toLowerCase().includes(b)||n&&c.numero.includes(n)))
+ const topo=$('#lista').scrollTop
+ $('#lista').replaceChildren(...v.slice(0,500).map(c=>el('label',{},el('input',{type:'checkbox',checked:escolhidos.has(c.id),onchange:e=>{e.target.checked?escolhidos.add(c.id):escolhidos.delete(c.id);sel();previa()}}),
+  el('div',{},el('b',{textContent:c.nome||fone(c.numero)||'Contato sem nome'}),el('div',{className:'c',textContent:fone(c.numero)||'Número oculto pelo WhatsApp'})),el('span',{className:'c',textContent:c.total?`${c.total} mensagens · ${quando(c.ultima)}`:'sem mensagens'}))))
+ if(!v.length)$('#lista').append(el('p',{className:'c',style:'padding:14px;margin:0',textContent:contatos.length?'Nenhum contato com esse filtro.':'Nenhum contato ainda.'}))
+ if(v.length>500)$('#lista').append(el('p',{className:'c',style:'padding:14px;margin:0',textContent:`Mostrando 500 de ${v.length}. Use a busca.`}))
+ $('#lista').scrollTop=topo;sel()
+}
+const sel=()=>$('#sel').textContent=escolhidos.size?`${escolhidos.size} escolhido(s): ${[...escolhidos].slice(0,6).map(nomeDe).join(', ')}${escolhidos.size>6?'…':''}`:'Nenhum contato escolhido.'
+const pedido=()=>({contatos:[...escolhidos],de:paraIso($('#de').value),ate:paraIso($('#ate').value),tipos:$$('[name=tipo]:checked').map(x=>x.value),minhas:$('#minhas').checked})
+async function previa(){if(E.extracao?.rodando)return;if(!escolhidos.size){$('#previa').textContent='';return}try{const r=await pedir('/previa',pedido());$('#previa').textContent=`${r.mensagem} mensagens, ${r.imagem} imagens e ${r.documento} documentos no período.`+(r.escondidas?` Há mais ${r.escondidas} enviados por você: marque "Incluir o que eu enviei" para usar.`:'')}catch(e){$('#previa').textContent=e.message}}
+function mostrarItens(it){
+ $('#s3').hidden=false;$('#s3').dobrar(false)
+ const usados=H?.marcados&&new Set(H.marcados)
+ $('#aberta .c').textContent=H?`Extração de ${quando(H.quando)}, período de ${br(H.de)} a ${br(H.ate)}.`:''
+ $('#itens').replaceChildren(...[...Map.groupBy(it,i=>i.contato)].map(([c,l])=>{
+  const cx=()=>$$('#itens input[data-c]').filter(x=>x.dataset.c===c)
+  const todos=el('input',{type:'checkbox',checked:true,onchange:e=>cx().forEach(x=>{x.checked=e.target.checked})});todos.setAttribute('aria-label','Marcar tudo de '+nomeDe(c))
+  return el('div',{className:'g'},el('div',{className:'cab'},todos,el('h3',{textContent:nomeDe(c)}),el('span',{className:'c',textContent:l.length+' itens'})),...l.map(i=>{
+   const k=el('input',{type:'checkbox',checked:usados?usados.has(i.id):!i.erro,value:i.id});k.dataset.c=c;k.setAttribute('aria-label','Usar este item')
+   const m=i.arquivo&&el('a',{href:'/arquivo/'+i.arquivo,target:'_blank',rel:'noopener',className:i.ext==='pdf'||i.ext==='docx'?'pdf':''},i.ext==='pdf'?'PDF':i.ext==='docx'?'WORD':el('img',{src:'/arquivo/'+i.arquivo,alt:'Imagem recebida',loading:'lazy'}))
+   return el('div',{className:'it'},k,...(m?[m]:[]),el('div',{},el('div',{className:'c',textContent:quando(i.quando)+(i.minha?' · enviada por mim':'')+(i.nome?' · '+i.nome:'')}),i.texto||'',...(i.erro?[el('div',{className:'erro',textContent:i.erro})]:[])))}))}))
+ if(!it.length)$('#itens').append(el('p',{textContent:'Nada encontrado nesse período.'}))
+ $('#pergunta').hidden=!it.length
+}
+$('#busca').oninput=$('#comMsg').onchange=listar;$('#limpar').onclick=()=>{escolhidos.clear();listar();previa()}
+$$('#s2 input:not([type=date])').forEach(x=>x.onchange=previa)
+$('#extrair').onclick=tentar(async()=>{await guardar();await pedir('/extrair',pedido());H=null;$('#s3').hidden=$('#s4').hidden=true;rodava=true;ver()})
+$('#nao').onclick=()=>$('#pergunta').hidden=true
+$('.ler').onclick=tentar(async()=>{const itens=$$('#itens input[data-c]:checked').map(x=>x.value)
+ if(H?.fichas&&!await perguntar('Montar as fichas de novo? O que você digitou ou confirmou nesta extração será refeito.'))return
+ if(H?.fichas?.some(f=>f.enviada)&&!await perguntar('Há ficha já enviada ao Portal nesta extração. Se enviar de novo, ela vai aparecer repetida lá. Continuar?'))return
+ ocupado=true;$('.ler').disabled=true
+ try{await guardar();await pedir('/ler',{itens});rodava=true}finally{ocupado=false;ver()}})
+// Abre uma extracao guardada.
+async function reabrir(id,rolar){H=await pedir('/historico/abrir',{id});mostrarItens(H.itens);mostrarFichas();if(H.fichas)$('#s3').dobrar(true);if(rolar)$(H.fichas?'#s4':'#s3').scrollIntoView({behavior:'smooth'})}
+function mostrarFichas(){$('#s4').hidden=!H.fichas;$('#fichas').replaceChildren();if(!H.fichas)return
+ const por=Map.groupBy(H.fichas,f=>f.contato);for(const [c,fs] of por){if(fs.some(f=>f.documentos.length))$('#fichas').append(separacao(c,fs));$('#fichas').append(...fs.map(f=>fichaMotorista(f,H.fichas.indexOf(f),H.fichas.length)))}}
+// Tira um documento da extracao. O que foi digitado ou conferido continua.
+const apagarDoc=(contato,d)=>tentar(async()=>{if(!await perguntar(`Apagar "${d.origem}" desta extração? Os dados que vieram só dele saem da ficha. O que você digitou continua. Não apaga nada no WhatsApp.`))return
+ await guardar();H=await pedir('/documento/apagar',{contato,versao:H.versao,arquivo:d.arquivo});const f=$('#s3').classList.contains('fechada'),y=scrollY;mostrarItens(H.itens);$('#s3').dobrar(f);mostrarFichas();scrollTo(0,y)})()
+const lixo=(contato,d)=>{const b=el('button',{type:'button',className:'mini lixo',title:'Apagar este documento',onclick:()=>apagarDoc(contato,d)},ic('lixo'));b.setAttribute('aria-label','Apagar '+d.origem);return b}
+// Quem e dono de cada documento, com opcao de corrigir.
+function separacao(contato,fs){
+ const fora=(H.ignorados||[]).filter(d=>d.contato===contato)
+ const varias=fs.length>1,duv=fs.flatMap(f=>f.documentos).filter(d=>d.incerto).length
+ const mover=(de,chave,para)=>tentar(async()=>{const g=fs.map(f=>[...f.chaves]);let ig=fora.map(d=>d.chave).filter(k=>k!==chave);if(de!=='fora')g[de]=g[de].filter(k=>k!==chave);if(para==='nova')g.push([chave]);else if(para==='fora')ig.push(chave.split('#')[0]);else g[para].push(chave)
+  if(de!=='fora'&&!g[de].length&&fs[de].secoes.some(s=>s.campos.some(x=>x.mexido||x.conferido))&&!await perguntar(`A ficha de ${fs[de].titulo} fica sem documento e some, com o que você digitou ou confirmou nela. Continuar?`))return mostrarFichas()
+  try{await guardar();H=await pedir('/separar',{contato,versao:H.versao,grupos:g,ignorados:ig})}finally{mostrarFichas()}})()
+ return el('div',{className:'g'},el('div',{className:'cab'},el('h3',{},ic('pessoa'),varias?`${fs.length} pessoas nos documentos de ${nomeDe(contato)}`:`Documentos de ${nomeDe(contato)}`),...(duv?[el('span',{className:'selo duv',textContent:`${duv} para confirmar`})]:[])),
+  el('p',{className:'c',style:'margin:8px 0 0',textContent:varias?'Confira se cada documento está na pessoa certa. Se algum estiver errado, troque aqui: as fichas são refeitas.':duv?'Pode haver documentos de mais de uma pessoa aqui, mas não consegui ler o nome em todos. Abra cada um marcado e, se for de outra pessoa, separe na lista.':'Parece ser tudo de uma pessoa. Se houver documento de outra, separe aqui.'}),
+  el('div',{className:'pessoas'},...fs.map((f,i)=>el('div',{className:'pessoa'},el('b',{textContent:`${i+1}. ${f.titulo}`}),f.enviada?el('span',{className:'selo ok',style:'margin-left:8px',textContent:'Enviada'}):'',el('ul',{},...f.documentos.map(d=>{
+   const s=el('select',{disabled:!!f.enviada,onchange:()=>mover(i,d.chave,isNaN(s.value)?s.value:+s.value)},...fs.map((o,j)=>el('option',{value:j,textContent:`${j+1}. ${o.titulo}`,selected:j===i,disabled:!!o.enviada})),...(f.documentos.length>1?[el('option',{value:'nova',textContent:'É de outra pessoa (nova ficha)'}),el('option',{value:'fora',textContent:'Não é documento (não usar)'})]:[]));s.setAttribute('aria-label','De quem é '+d.origem)
+   return el('li',{},ic(icDoc(d.tipo)),el('div',{},el('b',{textContent:d.tipo}),el('div',{className:'c',textContent:d.origem}),d.incerto?el('span',{className:'selo duv',textContent:varias?'Pela ordem de envio: confirme':'Não li de quem é: confirme'}):d.por?el('span',{className:'c',textContent:'Separado por: '+d.por}):''),f.enviada?'':lixo(contato,d),s)})))),...(fora.length?[el('div',{className:'pessoa'},el('b',{textContent:'Fotos não usadas'}),el('div',{className:'c',textContent:'Não achei documento nelas. Não entram na ficha nem vão para o Portal. Se alguma for documento, escolha de quem é.'}),el('ul',{},...fora.map(d=>{
+   const s=el('select',{onchange:()=>s.value!==''&&mover('fora',d.chave,s.value==='nova'?'nova':+s.value)},el('option',{value:'',textContent:'Não usar'}),...fs.map((o,j)=>el('option',{value:j,textContent:`${j+1}. ${o.titulo}`,disabled:!!o.enviada})),el('option',{value:'nova',textContent:'Outra pessoa (nova ficha)'}));s.setAttribute('aria-label','O que fazer com '+d.origem)
+   return el('li',{},ic('arquivo'),el('div',{},el('a',{href:'/arquivo/'+d.arquivo,target:'_blank',rel:'noopener',textContent:d.origem})),lixo(contato,d),s)})))]:[])))
+}
+// Guarda o que foi digitado um segundo depois de parar.
+let espera,sujas=new Set,fila=Promise.resolve()
+const guardar=()=>{clearTimeout(espera);const l=[...sujas];sujas.clear();for(const x of l)fila=fila.then(()=>pedir('/ficha/salvar',{versao:x.versao,indice:x.indice,valores:x.valores()})).then(()=>{x.selo.textContent='Salvo'}).catch(e=>{x.selo.textContent='Não salvou: '+e.message});return fila}
+const sujar=x=>{sujas.add(x);x.selo.textContent='Salvando…';clearTimeout(espera);espera=setTimeout(guardar,900)}
+addEventListener('visibilitychange',()=>{if(document.hidden)guardar()})
+// Documento ao lado dos campos, para conferir sem abrir o WhatsApp.
+const visor=(docs,apagar)=>{
+ let atual,img,zoom=100,giro=0
+ const tela=el('div',{className:'tela',tabIndex:0}),abrir=bot('fora','Abrir em outra aba',{href:'#',className:'bt fim',target:'_blank',rel:'noopener'}),abas=el('div',{className:'abas'})
+ const desenhar=()=>{const de=giro%180!==0,c=el('canvas'),k=c.getContext('2d'),w=img.naturalWidth,h=img.naturalHeight;c.width=de?h:w;c.height=de?w:h;k.translate(c.width/2,c.height/2);k.rotate(giro*Math.PI/180);k.drawImage(img,-w/2,-h/2);c.style.width=zoom+'%';c.setAttribute('role','img');c.setAttribute('aria-label',atual.origem);tela.replaceChildren(c)}
+ const bt=(n,t,r,f)=>{const b=el('button',{type:'button',onclick:()=>{f()}});b.append(ic(n),...(t?[el('span',{textContent:t})]:[]));b.setAttribute('aria-label',r);b.title=r;return b}
+ // Arrastar com o mouse ou o dedo; a roda aproxima no ponto onde o mouse esta.
+ const zoomEm=(novo,x,y)=>{novo=Math.min(600,Math.max(50,novo));if(novo===zoom||!img)return;const r=tela.getBoundingClientRect(),px=x-r.left,py=y-r.top,k=novo/zoom,sx=tela.scrollLeft+px,sy=tela.scrollTop+py;zoom=novo;tela.firstChild.style.width=zoom+'%';tela.scrollLeft=sx*k-px;tela.scrollTop=sy*k-py}
+ const meio=()=>{const r=tela.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};let pega=null
+ tela.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();zoomEm(zoom*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false})
+ tela.onpointerdown=e=>{if(!img||e.button)return;pega={x:e.clientX,y:e.clientY,l:tela.scrollLeft,t:tela.scrollTop};tela.setPointerCapture(e.pointerId);tela.classList.add('pegando')}
+ tela.onpointermove=e=>{if(pega){tela.scrollLeft=pega.l-(e.clientX-pega.x);tela.scrollTop=pega.t-(e.clientY-pega.y)}}
+ tela.onpointerup=tela.onpointercancel=()=>{pega=null;tela.classList.remove('pegando')}
+ tela.ondblclick=e=>zoomEm(zoom>100?100:250,e.clientX,e.clientY)
+ const deImagem=[bt('menos','','Diminuir',()=>zoomEm(zoom/1.4,...meio())),bt('mais','','Aumentar',()=>zoomEm(zoom*1.4,...meio())),bt('girar','Girar','Girar o documento',()=>{giro=(giro+90)%360;desenhar()})]
+ const mini=bot('fechar','Minimizar',{className:'mini'}),dobra=f=>{caixa.parentElement?.classList.toggle('semdoc',f);mudar(mini,f?'ver':'fechar',f?'Mostrar documento':'Minimizar');mini.setAttribute('aria-expanded',String(!f))}
+ mini.onclick=()=>{const f=!caixa.parentElement.classList.contains('semdoc');lembrar('semdoc',f?'1':'');dobra(f)}
+ const caixa=el('aside',{className:'visor'},el('div',{className:'topo'},el('h3',{style:'flex:1'},ic('arquivo'),'Documento'),mini),abas,el('div',{className:'barra'},...deImagem,...(apagar?[bot('lixo','Apagar',{className:'lixo',title:'Apagar este documento da extração',onclick:()=>apagar(atual)})]:[]),abrir),el('p',{className:'c',style:'margin:6px 0 0',textContent:'Na foto: arraste para mover, use a roda do mouse para aproximar e clique duas vezes para ampliar.'}),tela)
+ const mostrar=d=>{if(d!==atual){atual=d;zoom=100;giro=0;img=null;const u='/arquivo/'+d.arquivo+(d.pagina?'#page='+d.pagina:'');abrir.href=u;[...abas.children].forEach((b,i)=>b.setAttribute('aria-pressed',docs[i]===d))
+  tela.classList.remove('imagem');const falha=()=>{if(atual===d)tela.replaceChildren(el('p',{className:'erro',textContent:'Não consegui abrir este documento.'}))}
+  tela.replaceChildren(el('p',{className:'c',textContent:'Abrindo…'}));deImagem.forEach(b=>b.hidden=true)
+  fetch(u,{method:'GET'}).then(async r=>{if(!r.ok)throw 0;const m=r.headers.get('content-type');if(!m.startsWith('image/')){r.body?.cancel();if(atual!==d)return
+    return tela.replaceChildren(m==='application/pdf'?el('iframe',{src:u,title:d.origem}):el('p',{textContent:'Arquivo do Word não abre aqui. Use "Abrir em outra aba" para baixar.'}))}
+   const i=new Image();i.onerror=falha;i.onload=()=>{if(atual!==d)return;img=i;deImagem.forEach(b=>b.hidden=false);tela.classList.add('imagem');desenhar()};i.src=u}).catch(falha)}
+ }
+ abas.append(...docs.map(d=>bot(icDoc(d.tipo),d.tipo&&d.tipo!=='Nada legível'?d.tipo+' · '+d.origem:d.origem,{onclick:()=>mostrar(d)})))
+ mostrar(docs[0])
+ // origem do campo: "CNH · foto.jpg", "foto.jpg" ou "mensagem"
+ const achar=o=>o&&docs.find(d=>o===d.origem||o.endsWith(' · '+d.origem))
+ return{caixa,iniciar:()=>dobra(lembrar('semdoc')==='1'),botao:o=>{const d=achar(o);if(!d)return[];const b=el('button',{type:'button',title:'Ver o documento: '+d.origem,onclick:()=>{dobra(false);mostrar(d);const r=caixa.getBoundingClientRect();if(r.top<0||r.top>innerHeight/2)caixa.scrollIntoView({behavior:'smooth',block:'start'})}});b.append(ic('ver'));b.setAttribute('aria-label','Ver o documento: '+d.origem);return[b]}}
+}
+const icSecao=t=>/^2/.test(t)?'caminhao':/^4/.test(t)?'dinheiro':/^3/.test(t)?'pessoa':'cartao'
+function fichaMotorista(f,indice,total){
+ const v=f.documentos.length?visor(f.documentos,f.enviada?null:d=>apagarDoc(f.contato,d)):null,campos=f.secoes.map(()=>[]),selo=el('span',{className:'c'}),aviso=el('p',{className:'erro'});aviso.setAttribute('role','alert')
+ const eu={versao:H.versao,indice,selo,valores:()=>campos.map(l=>l.map(i=>({valor:i.value,conferido:i.dataset.ok==='1'})))}
+ const andamento=el('span',{className:'selo'}),contar=()=>{const l=campos.flat().filter(i=>i.value.trim()),n=l.filter(i=>i.campo?.conferido).length;andamento.textContent=`${n} de ${l.length} conferidos`;andamento.className='selo'+(l.length&&n===l.length?' ok':'')}
+ const secoes=f.secoes.map((s,a)=>el('fieldset',{},el('legend',{},ic(icSecao(s.titulo)),s.titulo),el('div',{className:'campos'},...s.campos.map(c=>{
+  const i=el('input',{value:c.valor});campos[a].push(i);i.dataset.etapa=s.titulo;i.dataset.campo=c.nome;i.setAttribute('aria-label',s.titulo+': '+c.nome)
+  const b=el('button',{type:'button',title:'Copiar',onclick:async()=>{await navigator.clipboard.writeText(i.value);b.replaceChildren(ic('certo'));setTimeout(()=>b.replaceChildren(ic('copiar')),1200)}},ic('copiar'));b.setAttribute('aria-label','Copiar '+c.nome)
+  const sim=el('button',{type:'button',className:'sim'},ic('certo')),nota=el('small',{className:'nota'}),de=el('small',{textContent:c.origem&&!c.mexido?'de: '+c.origem:''}),d=el('div',{},el('span',{textContent:c.nome}),el('div',{className:'cx'},i,...(v?v.botao(c.origem):[]),b,sim),nota,de)
+  const pintar=()=>{const cheio=!!i.value.trim(),ok=cheio&&c.conferido;i.dataset.ok=ok?'1':'';i.dataset.estado=ok?'':!cheio?'manual':c.conferir?'conferir':''
+   d.className=ok?'feito':!cheio?'':c.conferir?'achou duvida':'achou';sim.disabled=!cheio;sim.title=ok?'Conferido. Clique para desfazer':'Confirmar este dado';sim.setAttribute('aria-label',sim.title+': '+c.nome);sim.setAttribute('aria-pressed',String(!!ok))
+   nota.textContent=ok?'Conferido':!cheio?'Preencha à mão':c.conferir?'Em dúvida: confira com o documento':c.mexido?'Digitado por você: confirme':'';if(c.mexido)de.textContent='';contar()}
+  const marcar=q=>{if(!i.value.trim()||i.readOnly)return;c.conferido=q;pintar();sujar(eu)}
+  sim.onclick=()=>marcar(!c.conferido)
+  // Enter confirma e vai para o proximo campo.
+  i.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();marcar(true);const l=campos.flat();l[l.indexOf(i)+1]?.focus()}
+  i.oninput=()=>{c.valor=i.value;c.conferir=c.conferido=false;c.mexido=true;pintar();sujar(eu)};i.pintar=pintar;i.marcar=marcar;i.campo=c;pintar();return d}))))
+ const tudo=el('div',{},...secoes),corpo=v?el('div',{className:'comdoc'},v.caixa,tudo):tudo;v?.iniciar()
+ const enviar=bot('enviar','Enviar ao Portal',{className:'p'}),feito=()=>{enviar.disabled=true;mudar(enviar,'certo','Enviada ao Portal');x.querySelectorAll('.sim').forEach(b=>b.hidden=true);campos.flat().forEach(i=>i.readOnly=true)
+  aviso.replaceWith(el('div',{className:'aviso'},el('p',{},`Enviada em ${quando(f.enviada.quando)}, com ${f.enviada.documentos} documento(s). Para conferir e aprovar, abra Transportes › Documentos recebidos. `,bot('fora','Abrir o Portal',{href:'http://127.0.0.1:3000/portal_rh/',target:'_blank',rel:'noopener'}))))}
+ enviar.onclick=async()=>{const duv=campos.flat().filter(i=>i.dataset.estado==='conferir').length
+  if(duv&&!await perguntar(`Há ${duv} dado(s) em dúvida, em amarelo, que você ainda não confirmou. Eles vão para o Portal marcados para conferir. Enviar assim mesmo?`))return
+  enviar.disabled=true;aviso.textContent=''
+  try{await guardar();const r=await pedir('/portal/motorista',{versao:H.versao,indice,contato:f.contato,avisos:[...f.avisos,...(f.faltam.length?['Ainda não recebi: '+f.faltam.join(', ')+'.']:[])],documentos:f.documentos,secoes:f.secoes.map((s,a)=>({titulo:s.titulo,campos:Object.fromEntries(campos[a].map(i=>[i.dataset.campo,i.value])),estado:Object.fromEntries(campos[a].filter(i=>i.dataset.estado).map(i=>[i.dataset.campo,i.dataset.estado]))}))})
+   f.enviada={quando:Date.now(),documentos:r.documentos};feito();if(r.fora.length)await mostrar('Arquivo Word não vai para o Portal: '+r.fora.join(', '))}catch(x){enviar.disabled=false;aviso.textContent=x.message}}
+ const planilha=bot('baixar','Baixar planilha',{onclick:tentar(async()=>{const r=await fetch('/planilha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({linhas:campos.flat().map(i=>[i.dataset.etapa,i.dataset.campo,i.value])})});if(!r.ok)throw Error('Não foi possível gerar a planilha.')
+  const a=el('a',{href:URL.createObjectURL(await r.blob()),download:'ficha-motorista.xlsx'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})})
+ const mini=bot('fechar','Minimizar',{className:'mini'})
+ const x=el('form',{className:'ficha',onsubmit:e=>e.preventDefault()},el('div',{className:'cab'},el('h3',{},ic('pessoa'),(total>1?`Ficha ${indice+1} de ${total}: `:'Ficha: ')+f.titulo),andamento,...(f.enviada?[el('span',{className:'selo ok',textContent:'Enviada'})]:[]),selo,mini),
+  ...(f.avisos.length||f.faltam.length?[el('div',{className:'aviso'},...f.avisos.map(t=>el('p',{textContent:t})),...(f.faltam.length?[el('p',{textContent:'Ainda não recebi: '+f.faltam.join(', ')+'.'})]:[]))]:[]),corpo,
+  el('details',{},el('summary',{textContent:'Texto lido'}),el('pre',{textContent:f.textos.map(t=>'['+t.origem+']\n'+t.texto).join('\n\n')})),el('div',{className:'barra'},enviar,planilha),aviso)
+ mini.onclick=()=>dobrar(x,mini,!x.classList.contains('fechada'));if(f.enviada)feito();return x
+}
+// Situacao da ligacao: abre sozinha quando para de funcionar.
+const NIVEL={ok:['ok','Certo'],aviso:['','Aviso'],atencao:['duv','Atenção'],parado:['ruim','Parado']};let nivelAntes='ok',saudeAntes=''
+function mostrarSaude(s){const j=JSON.stringify(s);if(j===saudeAntes)return;saudeAntes=j
+ const b=$('#verSaude');b.className=s.nivel==='parado'||s.nivel==='atencao'?s.nivel:'';mudar(b,'saude',s.nivel==='parado'?'WhatsApp parado':s.nivel==='atencao'?'WhatsApp: atenção':'Situação')
+ document.title=(s.nivel==='parado'?'⚠ ':'')+'WhatsApp para o Portal';if(s.nivel==='parado'&&nivelAntes!=='parado')$('#saude').hidden=false;nivelAntes=s.nivel
+ $('#checagens').replaceChildren(...s.itens.map(i=>el('div',{className:'linha'},el('span',{className:'selo '+NIVEL[i.nivel][0],textContent:NIVEL[i.nivel][1]}),el('div',{},el('b',{textContent:i.nome}),el('div',{className:'c',textContent:i.texto})))))
+ $('#quandoTeste').textContent=[s.ultimaMensagem&&'Última mensagem recebida: '+quando(s.ultimaMensagem),s.ultimoTeste&&'Último teste: '+quando(s.ultimoTeste)].filter(Boolean).join(' · ')}
+$('#verSaude').onclick=()=>{const s=$('#saude');s.hidden=!s.hidden;if(!s.hidden)s.scrollIntoView({behavior:'smooth'})}
+$('#testar').onclick=tentar(async()=>{const b=$('#testar');b.disabled=true;mudar(b,'girar','Testando…');try{const r=await pedir('/testar',{});await ver();mudar(b,r.ok?'certo':'girar',r.ok?'Funcionando':'Não respondeu')}finally{b.disabled=false;setTimeout(()=>mudar(b,'girar','Testar agora'),4000)}})
+// Historico
+async function verCopia(){const c=await pedir('/copia');$('#copia').hidden=!c;if(c)$('#copia .c').textContent=c.erro?'A cópia de segurança no S3 falhou: '+c.erro+'. Tento de novo sozinho.':c.quando?`Última cópia no S3: ${quando(c.quando)}, com ${c.extracoes} extração(ões). É refeita sozinha quando algo muda.`:'Ainda não há cópia no S3. Ela começa na próxima extração.'}
+const naCopia=(id,f)=>$(id).onclick=tentar(async()=>{const b=$(id);b.disabled=true;try{await guardar();await f()}finally{b.disabled=false;listarHistorico()}})
+naCopia('#copiarJa',async()=>{const r=await pedir('/copia/agora',{});if(!r.feita)await mostrar('Nada mudou desde a última cópia.')})
+naCopia('#recuperar',async()=>{if(!await perguntar('Trazer do S3 as extrações que não estão aqui? Nada do que já está aqui será trocado.'))return;const r=await pedir('/copia/recuperar',{});await mostrar(r.recuperadas?`${r.recuperadas} extração(ões) recuperada(s), da cópia de ${quando(r.copiaDe)}.`:'Tudo o que está na cópia já está aqui.')})
+async function listarHistorico(){verCopia();const l=await pedir('/historico');$('#historico').replaceChildren(...l.map(h=>{const env=h.fichas.filter(f=>f.enviada).length
+  return el('div',{className:'linha'},el('div',{},el('b',{textContent:h.contatos.slice(0,3).map(n=>/^\d+$/.test(n)?fone(n):n).join(', ')+(h.contatos.length>3?` e mais ${h.contatos.length-3}`:'')}),...(H?.id===h.id?[' ',el('span',{className:'selo',textContent:'Aberta agora'})]:[]),
+   el('div',{className:'c',textContent:`Extraído em ${quando(h.quando)} · período de ${br(h.de)} a ${br(h.ate)} · ${h.itens} itens`}),el('div',{className:'c',textContent:h.fichas.length?'Fichas: '+h.fichas.map(f=>f.titulo).join(', '):'Ainda sem ficha'})),
+   h.fichas.length?el('span',{className:'selo'+(env===h.fichas.length?' ok':''),textContent:env?`${env} de ${h.fichas.length} enviada(s)`:`${h.fichas.length} para enviar`}):'',
+   bot('ver','Abrir',{onclick:tentar(async()=>{await guardar();$('#s0').hidden=true;await reabrir(h.id,true)})}),
+   bot('lixo','Apagar',{onclick:tentar(async()=>{if(!await perguntar('Apagar esta extração, com as fichas e os arquivos dela? Não apaga nada no WhatsApp nem no Portal.'))return;await guardar();await pedir('/historico/apagar',{id:h.id});if(H?.id===h.id){H=null;$('#s3').hidden=$('#s4').hidden=true}listarHistorico()})}))}))
+ if(!l.length)$('#historico').append(el('p',{className:'c',textContent:'Nenhuma extração ainda.'}))}
+$('#verHist').onclick=tentar(async()=>{const s=$('#s0');s.hidden=!s.hidden;if(!s.hidden){await listarHistorico();s.scrollIntoView({behavior:'smooth'})}})
+$('#nova').onclick=tentar(async()=>{await guardar();await pedir('/historico/fechar',{});H=null;$('#s3').hidden=$('#s4').hidden=true;scrollTo({top:0,behavior:'smooth'})})
+$('#login').onsubmit=async e=>{e.preventDefault();const f=e.target;f.querySelector('.erro').textContent='';try{await pedir('/entrar',{email:f.email.value,senha:f.senha.value});location.reload()}catch(x){f.querySelector('.erro').textContent=x.message}}
+const recon=tentar(async()=>{if(await perguntar('O programa vai sair da conta e mostrar um QR novo. Continuar?')){await pedir('/reconectar',{});ver()}})
+$('#reconectar').onclick=recon;$('#hist button').onclick=recon
+$('#sair').onclick=tentar(async()=>{await pedir('/sair',{});location.reload()})
+$('#antiga button').onclick=tentar(async()=>{if(!await perguntar('Passar o WhatsApp que já estava conectado, com as conversas dele, para a sua conta?'))return;await pedir('/assumir',{});location.reload()})
+$('#apagar').onclick=tentar(async()=>{
+ const o=await janela('O que você quer apagar da sua conta? Não dá para desfazer. Nada é apagado no WhatsApp nem no Portal.',[['extraido','Só o que foi extraído','','Histórico, fichas, fotos e PDFs, aqui e no S3. Os contatos e as conversas continuam.'],['tudo','Tudo, com contatos e conversas','','Para ver os contatos de novo, será preciso clicar em Conectar de novo e ler o QR.'],['','Cancelar']])
+ if(!o)return
+ clearTimeout(espera);sujas.clear();const r=await pedir('/apagar',{tudo:o==='tudo'});H=null;$('#s0').hidden=$('#s3').hidden=$('#s4').hidden=true;$('#fichas').replaceChildren();$('#itens').replaceChildren()
+ if(o==='tudo'){escolhidos.clear();contatos=[];assinatura=''}ver()
+ await mostrar(`Pronto. Apaguei ${r.extracoes} extração(ões) e ${r.documentos} documento(s)${o==='tudo'?', além dos contatos e das conversas':'. Os contatos continuam aqui'}.`)})
+ver();setInterval(ver,2000)
+</script></body></html>

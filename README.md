@@ -1,0 +1,86 @@
+# WhatsApp para o Portal (piloto)
+
+Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contatos e dias escolhidos, lê os dados e monta a ficha. A ficha do **motorista terceiro** vai para o Portal local, em Transportes › Documentos recebidos, e também dá para copiar ou baixar em planilha. O preenchimento de colaborador do RH continua no código, mas sem botão na tela. Nunca envia mensagem no WhatsApp.
+
+## Antes de usar
+
+- A ligação é **não oficial** (biblioteca [Baileys](https://github.com/WhiskeySockets/Baileys)) e contraria os termos do WhatsApp. O número pode ser bloqueado: use um chip só para isso.
+- Ao conectar, as conversas individuais que o celular mandar (até 180 dias) ficam guardadas em `dados/`, **sem criptografia**. É o que permite escolher contato e data depois. Avise o dono do número.
+- Existem cópias maliciosas do Baileys no npm. Use só o pacote `baileys`, na versão fixada aqui.
+
+## Rodar
+
+1. Portal local no ar: `~/GLPI/dev/jbg.sh subir`.
+2. Nesta pasta: `./iniciar.sh`.
+3. Abra http://127.0.0.1:3010 e entre com a sua conta de administrador do Portal.
+
+## Uma conexão por administrador
+
+- Cada conta de administrador do Portal (papel admin/master ou perfil de nível ADMIN) tem o próprio QR, contatos, conversas, arquivos e extração. Uma conta não vê nada da outra nesta tela.
+- Vários WhatsApps ficam conectados ao mesmo tempo. **Sair** fecha só a tela: o WhatsApp da conta continua recebendo. Para desligar, remova o aparelho no celular.
+- A conta é conferida no Portal a cada minuto de uso: bloqueada ou sem papel de admin, perde o acesso à tela. O WhatsApp dela continua ligado até remover o aparelho.
+- As fichas enviadas ao Portal são compartilhadas: quem tem permissão em Transportes vê todas.
+- Dados da versão anterior ficam parados até um admin clicar em **É meu, usar nesta conta**.
+- A tela só abre neste computador. Para cada admin usar do próprio computador, o programa precisa ir para um servidor com HTTPS.
+
+Quem já tinha a versão 0.1: o histórico só vem ao conectar. Clique em **Conectar de novo e trazer o histórico** e leia o QR.
+
+## Quando o WhatsApp muda
+
+A ligação não é oficial e pode parar depois de uma atualização do WhatsApp. O botão **Situação** mostra conexão, mensagens, arquivos e versão.
+
+- **Versão recusada (erro 405):** o programa pergunta ao WhatsApp qual é a versão atual e tenta de novo sozinho. Se não resolver, avisa e tenta a cada 30 minutos.
+- **Conexão travada:** a cada hora consulta o próprio número (não manda mensagem). Sem resposta duas vezes, reconecta.
+- **Mensagens que não abrem e arquivos recentes que não baixam** geram aviso.
+- **Biblioteca:** uma vez por dia confere se saiu versão nova no npm e avisa. Não atualiza sozinho, de propósito. Para atualizar: leia as mudanças, troque a versão do `baileys` no `package.json`, rode `npm install --ignore-scripts` e `npm test`, e teste com um chip antes de usar.
+
+O aviso aparece só nesta tela. Se ela estiver fechada, ninguém é avisado.
+
+## Regras
+
+- Grupos, status e canais ficam de fora. Áudio e vídeo não são extraídos.
+- O que você envia fica de fora, a menos que marque "Incluir o que eu enviei". Na conversa com o seu próprio número, tudo aparece.
+- Arquivos: PDF, Word (.docx), JPG e PNG de até 10 MB. Arquivo antigo pode não existir mais no celular; o item mostra o erro.
+- A leitura é feita neste computador (Tesseract). Nada vai para serviço externo.
+- Motorista terceiro: reconhece CNH, CRLV, ANTT, comprovante de residência, PIS, RG, recibo de VPO e número de nota. CPF, CNPJ, CNH, RENAVAM e PIS só entram com dígito verificador certo. Placa e chassi não têm essa conferência: compare com o documento.
+- Cada campo da ficha sai como lido (azul), em dúvida (amarelo: só uma leitura achou, ou as leituras discordam) ou vazio (preencher à mão). O **✓** de cada campo (ou Enter) marca como conferido (verde) e fica salvo; dá para desfazer. Ao enviar com campo em dúvida não confirmado, a tela pergunta antes.
+- Duas CNHs: a do proprietário é separada pelo nome do arquivo ou pelo CPF do dono do veículo. Duas ANTTs: a da carreta vira um segundo proprietário.
+- Na conferência, o documento aparece ao lado dos campos, com zoom e giro. O botão **Ver** de cada campo abre o documento de onde o valor saiu.
+- O programa não digita no Fleetcom nem na PAMCARD.
+- O envio da ficha de motorista leva junto os PDFs e fotos. Precisa do módulo Transportes instalado no Portal. Nada vira cadastro sem alguém aprovar lá.
+- Campo só é preenchido quando está escrito com rótulo ("Nome:", "Cargo:") ou passa na conferência (CPF, data). Na dúvida, fica vazio.
+- Cada pessoa vira uma ficha, mesmo que um contato mande documentos de várias. A separação usa CPF, nome, placa e proprietário. Sem nenhuma dessas pistas, usa a ordem de envio e marca para confirmar; dá para trocar a pessoa na tela. A ANTT de uma empresa pode aparecer em mais de uma ficha.
+- Com mais de uma pessoa no mesmo contato, telefone, notas e TAG das mensagens não são preenchidos: não dá para saber de quem são.
+- **Histórico:** cada extração fica guardada por 180 dias, com fichas, correções e o que já foi enviado. Apagar do histórico apaga também os arquivos dela.
+- Foto sem nenhuma palavra típica de documento (caminhão, rosto) fica fora da ficha, em **Fotos não usadas**, e pode ser posta de volta. Se nada do contato foi reconhecido, nenhuma é tirada.
+- A lixeira de cada documento o apaga da extração, do computador e do S3 (se nenhuma outra extração usar). Os dados que vieram só dele saem; o que foi digitado ou conferido de outro documento fica.
+- Uma foto com mais de um documento é lida como todos eles, com aviso e tudo em dúvida.
+- Quando falta algum dado principal, o leitor tira a sombra, dá zoom na área do texto e relê; se ainda faltar, lê em três faixas.
+- **Fila:** as leituras de todas as contas passam por uma fila só, alternando entre as contas. São duas fotos por vez em máquina com 4 núcleos e 4 GB ou mais, senão uma. `LEITURAS` (no `iniciar.sh`, acrescente `-e LEITURAS=1` ao lado de `-e PORTA`) muda isso, até 4; cada leitura usa um núcleo e com duas, a memória chega a uns 800 MB. A leitura começa assim que a extração termina e continua com a página fechada; o que alguém já pediu para preencher passa na frente. Se o programa reiniciar no meio, clique de novo: o que já foi lido não é lido outra vez.
+- Cada foto usa um núcleo do processador inteiro por alguns segundos. O programa roda com prioridade baixa, nunca lê o mesmo arquivo duas vezes e devolve a memória depois de dois minutos parado.
+- Cada contato gera ao menos uma ficha. O envio usa a importação em rascunho do Portal: nada vira cadastro sem revisão lá.
+- Só grava no Portal local. Usar na produção depende de decisão da TI e do RH.
+- Colaborador: o número da CNH e a validade não existem na importação do Portal: preencha na ficha do colaborador.
+
+## Documentos no S3 (opcional)
+
+`bash configurar-s3.sh` pergunta bucket, região e chave e guarda em `dados/s3.env`. Depois, reinicie o programa.
+
+- Cada documento novo vai para `contas/<id>/` no bucket. Só depois de o S3 confirmar é que a cópia do computador pode sair: ficam aqui os usados por último, até 200 MB (`S3_CACHE_MB`).
+- Os que já estavam no computador só sobem se você disser sim ao configurar.
+- **Ver** e a leitura buscam no S3 o que não estiver no disco e conferem se voltou igual.
+- Apagar no programa apaga no bucket. Com *Versioning* ligado, a AWS guarda a versão antiga: crie uma regra de ciclo de vida para expirar versões antigas.
+- Sem S3 ou sem internet, tudo continua no computador e é enviado depois. O botão **Situação** mostra.
+- **Cópia do histórico:** extrações, fichas e correções vão para `contas/<id>/historico/`, um arquivo por dia, refeito no máximo a cada hora e só se algo mudou. Ficam os dos últimos 30 dias. Só entram extrações feitas depois que a cópia passou a existir (ou todas, com `S3_ANTIGOS=1`). Uma extração apagada aqui ainda existe nas cópias antigas até elas vencerem; **Apagar dados** apaga as cópias.
+- A cópia não leva o texto das mensagens, as legendas nem a sessão do WhatsApp. Leva nome e número do contato e os dados das fichas.
+- **Histórico › Recuperar do S3** traz o que falta, sem trocar o que já está aqui. Em um computador novo: configure o S3, entre com a mesma conta e recupere.
+
+## Dados
+
+`dados/contas/<id do usuário no Portal>/`: `conversas.db`, `arquivos/`, `indice.json` e `sessao/`. **Quem copiar `sessao/` entra no WhatsApp do número.** O botão **Apagar dados** tem duas opções: só o que foi extraído (os contatos ficam) ou tudo, com contatos e conversas; para desligar de vez, remova o aparelho no celular e apague a pasta.
+
+Opções: `PORTA=3020 ./iniciar.sh`. Sem Docker, com Node 22.13 ou mais novo: `npm ci --ignore-scripts && npm start` (aceita também `DIAS`, `LEITURAS` e `PORTAL_API`).
+
+## Testes
+
+`npm test`

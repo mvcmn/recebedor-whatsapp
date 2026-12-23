@@ -1,0 +1,106 @@
+// Tela local. Escuta so em 127.0.0.1. Cada conta de admin do Portal so enxerga o proprio WhatsApp.
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import QRCode from 'qrcode'
+import { gerarXlsx } from './planilha.js'
+import { CAMPOS, OBRIGATORIOS } from './campos.js'
+
+const HTML = readFileSync(new URL('./painel.html', import.meta.url))
+
+const BISCOITO = 'recebedor_sessao'
+
+export function criarPainel({ contas, porta }) {
+  const hosts = () => { const p = srv.address()?.port ?? porta; return [`127.0.0.1:${p}`, `localhost:${p}`] }
+  const acoes = {
+    '/previa': (c, { conversas }) => { const r = conversas.buscar(c), escondidas = c.minhas ? 0 : conversas.buscar({ ...c, minhas: true }).length - r.length, n = t => r.filter(m => m.tipo === t).length; return { mensagem: n('mensagem'), imagem: n('imagem'), documento: n('documento'), escondidas } },
+    '/extrair': (c, { extracao }) => ({ total: extracao.iniciar(c) }),
+    '/historico/abrir': (c, { extracao }) => extracao.abrir(c.id),
+    '/historico/fechar': (_, { extracao }) => { extracao.fechar(); return {} },
+    '/historico/apagar': (c, { extracao }) => { extracao.apagar(c.id); return {} },
+    '/copia/agora': async (_, { copia }) => ({ feita: await copia.fazer({ jaja: true }) }),
+    '/copia/recuperar': async (_, { copia }) => copia.recuperar(),
+    '/separar': (c, { extracao }) => extracao.separar(c),
+    '/documento/apagar': (c, { extracao }) => extracao.apagarDocumento(c),
+    '/ficha/salvar': (c, { extracao }) => { extracao.salvar(c); return {} },
+    '/ler': async (c, { extracao }) => { await extracao.comecarLeitura(c.itens ?? []); return {} },
+    '/portal/enviar': (c, _, portal) => portal.enviar(c.fichas ?? []),
+    '/portal/motorista': async (c, { conversas, armazem, extracao }, portal) => {
+      if (extracao.ficha(c.versao, c.indice).enviada) throw new Error('Esta ficha já foi enviada ao Portal.')
+      const quem = conversas.contatos().find(x => x.id === c.contato)
+      const r = await portal.enviarMotorista({ secoes: c.secoes, avisos: c.avisos, documentos: c.documentos, contatoNome: quem?.nome, contatoNumero: quem?.numero }, armazem)
+      extracao.enviada(c.versao, c.indice, r)
+      return r
+    },
+    '/testar': async (_, { whatsapp }) => ({ ok: await whatsapp.testar() }),
+    '/reconectar': async (_, { whatsapp }) => { await whatsapp.reconectar(); return {} },
+    '/assumir': async (_, ctx) => { await contas.assumirAntiga(ctx); return {} },
+    // tudo=false: so o que foi extraido. Contatos e conversas ficam, porque so voltam lendo o QR de novo.
+    '/apagar': (c, { conversas, armazem, extracao, copia }) => {
+      const r = { extracoes: extracao.historico.listar().length, documentos: armazem.documentos.length }
+      extracao.apagarTudo(); copia.apagarTudo(); armazem.apagarTudo()
+      if (c.tudo) conversas.apagarTudo(); else conversas.compactar()
+      return r
+    }
+  }
+  const biscoito = (res, sid) => res.setHeader('Set-Cookie', `${BISCOITO}=${sid}; Path=/; HttpOnly; SameSite=Strict${sid ? '' : '; Max-Age=0'}`)
+  const srv = createServer(async (req, res) => {
+    const json = (dados, codigo = 200) => { res.writeHead(codigo, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(dados)) }
+    try {
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      if (!hosts().includes(req.headers.host)) return json({ erro: 'endereço recusado' }, 403) // outro site apontando para ca
+      const { pathname } = new URL(req.url, 'http://x')
+      const sid = (req.headers.cookie ?? '').match(/(?:^|;\s*)recebedor_sessao=([0-9a-f]{64})(?:;|$)/)?.[1]
+      if (req.method === 'GET') {
+        if (pathname === '/') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'" })
+          return res.end(HTML)
+        }
+        const s = await contas.sessao(sid, pathname !== '/estado')
+        if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true }, 401)
+        const { conversas, armazem, extracao, estado } = s.ctx
+        if (pathname === '/estado') {
+          contas.visto(s.ctx)
+          return json({
+            fase: estado.fase, erro: estado.erro, conta: estado.conta, progresso: estado.historico ?? null, aviso: estado.avisos.at(-1)?.texto ?? '',
+            qr: estado.qr ? await QRCode.toDataURL(estado.qr, { width: 280, margin: 2 }) : null, ...conversas.resumo(),
+            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao()), atual: extracao.atual
+          })
+        }
+        if (pathname === '/contatos') return json(conversas.contatos())
+        if (pathname === '/itens') return json(extracao.itens.map(({ lido, ...i }) => i))
+        if (pathname === '/historico') return json(extracao.historico.listar())
+        if (pathname === '/copia') return json(s.ctx.copia.situacao())
+        if (pathname === '/campos') return json({ campos: CAMPOS, obrigatorios: OBRIGATORIOS })
+        const d = armazem.obter(pathname.match(/^\/arquivo\/([0-9a-f-]{36})$/)?.[1])
+        if (!d) return json({ erro: 'não encontrado' }, 404)
+        const conteudo = await armazem.conteudo(d)
+        res.writeHead(200, { 'Content-Type': d.mime, 'Content-Disposition': `${d.ext === 'docx' ? 'attachment' : 'inline'}; filename="${d.id}.${d.ext}"` })
+        return res.end(conteudo)
+      }
+      if (req.method !== 'POST' || (!['/planilha', '/entrar', '/sair'].includes(pathname) && !Object.hasOwn(acoes, pathname))) return json({ erro: 'não encontrado' }, 404)
+      if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return json({ erro: 'formato' }, 415)
+      const o = req.headers.origin
+      if (o && !hosts().some(h => o === `http://${h}`)) return json({ erro: 'origem' }, 403)
+      const partes = []; let n = 0
+      for await (const p of req) { partes.push(p); if ((n += p.length) > 1e6) return json({ erro: 'grande demais' }, 413) }
+      const corpo = JSON.parse(Buffer.concat(partes).toString() || '{}')
+      if (pathname === '/entrar') {
+        const novo = await contas.entrar(String(corpo.email ?? ''), String(corpo.senha ?? ''))
+        if (sid) await contas.sair(sid)
+        biscoito(res, novo)
+        return json({})
+      }
+      if (pathname === '/sair') { await contas.sair(sid); biscoito(res, ''); return json({}) }
+      const s = await contas.sessao(sid)
+      if (!s) return json({ erro: 'Entre com a sua conta do Portal.', entrar: true }, 401)
+      if (pathname === '/planilha') {
+        res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+        return res.end(gerarXlsx(['Etapa', 'Campo', 'Valor'], (corpo.linhas ?? []).map(l => l.slice(0, 3).map(String))))
+      }
+      json(await acoes[pathname](corpo, s.ctx, s.portal))
+    } catch (e) { if (!res.headersSent) json({ erro: e.message }, 400); else res.destroy() }
+  })
+  return srv
+}
