@@ -12,8 +12,8 @@ const semConversa = e => ({
 export class Copia {
   constructor({ conta, conversas, historico, armazem, nuvem, avisar = () => {} }) {
     Object.assign(this, { conta, conversas, historico, armazem, nuvem, avisar, erro: null, fazendo: null })
-    // So as extracoes feitas depois que a copia existe, a menos que a pessoa tenha pedido para enviar as antigas.
-    if (nuvem && !conversas.info('copiaDesde')) conversas.gravarInfo('copiaDesde', String(Date.now()))
+    // So as extracoes feitas depois que o S3 foi ligado nesta conta, a menos que a pessoa tenha pedido para enviar as antigas.
+    if (nuvem && !conversas.info('copiaDesde')) conversas.gravarInfo('copiaDesde', String(Date.parse(armazem.desde) || Date.now()))
   }
 
   #estado() { try { return JSON.parse(this.conversas.info('copia')) ?? {} } catch { return {} } }

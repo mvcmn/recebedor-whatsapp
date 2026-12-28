@@ -16,7 +16,8 @@ function manter(antes, nova) {
   for (const s of nova.secoes) for (const c of s.campos) {
     const v = velha.secoes.find(x => x.titulo === s.titulo)?.campos.find(x => x.nome === c.nome); if (!v) continue
     const d = fonte(velha, v.origem)
-    if (v.mexido || (v.conferido && (!d || nova.chaves.includes(d.chave)))) Object.assign(c, { valor: v.valor, origem: v.origem, conferir: v.conferir, conferido: v.conferido, mexido: v.mexido })
+    if (v.mexido || (v.conferido && (!d || nova.chaves.includes(d.chave)))) Object.assign(c, { valor: v.valor, origem: v.origem, conferir: v.conferir, conferido: v.conferido, mexido: v.mexido, marcado: v.marcado })
+    else if (v.marcado && v.valor === c.valor) c.conferir = c.marcado = true // a pessoa pos em duvida
   }
   return nova
 }
@@ -262,6 +263,7 @@ export class Extracao {
     f.secoes.forEach((s, i) => s.campos.forEach((c, j) => { const v = valores?.[i]?.[j]; if (!v) return
       if (String(v.valor) !== c.valor) Object.assign(c, { valor: String(v.valor).slice(0, 500), conferir: false, mexido: true })
       c.conferido = !!v.conferido && !!c.valor.trim() // a pessoa comparou com o documento
+      c.marcado = !!v.marcado && !c.conferido && !!c.valor.trim(); if (c.marcado) c.conferir = true
     }))
     this.historico.gravar(this.atual, e)
   }

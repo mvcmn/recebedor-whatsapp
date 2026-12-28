@@ -9,6 +9,7 @@ import { Conversas } from '../src/conversas.js'
 import { Copia } from '../src/copia.js'
 import { Extracao } from '../src/extracao.js'
 import { Armazem } from '../src/armazem.js'
+import { Historico } from '../src/historico.js'
 import { assinar, lerConfiguracao, Nuvem } from '../src/nuvem.js'
 
 const pasta = () => mkdtempSync(join(tmpdir(), 'nuv-')), foto = n => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(600 * 1024, n)])
@@ -87,4 +88,14 @@ test('cópia: no máximo uma por hora, só extrações novas, e as de mais de 30
   await extrair(k, 1); assert.equal(await k.k.fazer({ agora }), true); await extrair(k, 2); assert.equal(await k.k.fazer({ agora: agora + 60e3 }), false); assert.equal(await k.k.fazer({ agora: agora + 40 * 864e5 }), true)
   await k.a.sincronizar(); await k.a.sincronizar(); assert.equal([...x.itens.keys()].filter(y => y.includes('historico')).length, 2); assert.equal(k.k.situacao().extracoes, 2)
   x.falha = 'AccessDenied'; await extrair(k, 3); assert.equal(await k.k.fazer({ agora: agora + 41 * 864e5 }), false); assert.match(k.k.situacao().erro, /permissão/)
+})
+
+test('cópia continua depois de apagar tudo, e quem ficou sem a data volta a copiar', async () => {
+  const c = new Conversas(mkdtempSync(join(tmpdir(), 'copia-'))), h = new Historico(c.db), env = [], ligado = Date.now() - 1000
+  const armazem = { desde: new Date(ligado).toISOString(), documentos: [], apagarNaNuvem() {} }, nuvem = { bucket: 'b', regiao: 'r', enviar: async k => env.push(k) }
+  const abrir = () => new Copia({ conta: '2', conversas: c, historico: h, armazem, nuvem }), nova = quando => h.criar({ quando, contatos: [{ nome: 'X' }], de: 'a', ate: 'b', itens: [], fichas: null })
+  let k = abrir(); h.apagarTudo(); k.apagarTudo(); c.apagarTudo(); nova(Date.now()); assert.equal(await k.fazer({ jaja: true }), true); assert.equal(env.length, 2)
+  c.sql('DELETE FROM info').run(); nova(ligado - 5); k = abrir() // estado deixado pela versao anterior
+  assert.equal(await k.fazer({ jaja: true }), true); assert.equal(k.situacao().extracoes, 1, 'a de antes do S3 nao vai')
+  c.fechar()
 })

@@ -57,7 +57,7 @@ dialog{border:0;border-radius:14px;padding:22px;max-width:min(480px,92vw);color:
 <section id="s3" hidden><h2 data-ic="arquivo">3. O que foi extraído</h2><p class="c">Pode deixar documentos de várias pessoas marcados: eles são separados pelo CPF, nome e placa, uma ficha para cada uma.</p><div class="barra" id="aberta"><span class="c"></span><button id="nova" class="mini" data-ic="mais">Nova extração</button></div><div id="itens"></div>
 <div class="pergunta" id="pergunta" hidden><b>Quer preencher a ficha do motorista com os itens marcados?</b><button id="nao">Agora não</button><button class="p ler" data-ic="magica">Preencher automaticamente</button><span class="c" id="adiantados" style="flex:1 1 100%" hidden></span></div><div id="lendo" role="status" hidden><p></p><progress></progress></div><p class="erro" id="falha" role="alert" hidden></p></section>
 
-<section id="s4" hidden><h2 data-ic="ver">4. Confira os dados</h2><p class="c"><b>Confira sempre com o documento.</b> Azul: lido, falta conferir. Amarelo: em dúvida, confira com atenção. Branco: preencha à mão. <b>Verde: conferido por você.</b> Clique no ✓ de cada campo, ou aperte Enter nele, para confirmar.</p><div id="fichas"></div>
+<section id="s4" hidden><h2 data-ic="ver">4. Confira os dados</h2><p class="c"><b>Verde: confirmado.</b> O que foi lido sem dúvida, ou digitado por você, já entra verde. <b>Amarelo: em dúvida.</b> Compare com o documento e clique no ✓, ou aperte Enter, para confirmar. Branco: preencha à mão. Antes de enviar, passe o olho nos verdes: a leitura também pode errar.</p><div id="fichas"></div>
 </section>
 </main>
 <script>
@@ -210,20 +210,21 @@ const visor=(docs,apagar)=>{
 const icSecao=t=>/^2/.test(t)?'caminhao':/^4/.test(t)?'dinheiro':/^3/.test(t)?'pessoa':'cartao'
 function fichaMotorista(f,indice,total){
  const v=f.documentos.length?visor(f.documentos,f.enviada?null:d=>apagarDoc(f.contato,d)):null,campos=f.secoes.map(()=>[]),selo=el('span',{className:'c'}),aviso=el('p',{className:'erro'});aviso.setAttribute('role','alert')
- const eu={versao:H.versao,indice,selo,valores:()=>campos.map(l=>l.map(i=>({valor:i.value,conferido:i.dataset.ok==='1'})))}
- const andamento=el('span',{className:'selo'}),contar=()=>{const l=campos.flat().filter(i=>i.value.trim()),n=l.filter(i=>i.campo?.conferido).length;andamento.textContent=`${n} de ${l.length} conferidos`;andamento.className='selo'+(l.length&&n===l.length?' ok':'')}
+ const eu={versao:H.versao,indice,selo,valores:()=>campos.map(l=>l.map(i=>({valor:i.value,conferido:!!i.campo.conferido,marcado:!!i.campo.marcado})))}
+ const andamento=el('span',{className:'selo'}),contar=()=>{const l=campos.flat().filter(i=>i.value.trim()),n=l.filter(i=>i.dataset.ok==='1').length;andamento.textContent=`${n} de ${l.length} confirmados`;andamento.className='selo'+(l.length&&n===l.length?' ok':'')}
  const secoes=f.secoes.map((s,a)=>el('fieldset',{},el('legend',{},ic(icSecao(s.titulo)),s.titulo),el('div',{className:'campos'},...s.campos.map(c=>{
   const i=el('input',{value:c.valor});campos[a].push(i);i.dataset.etapa=s.titulo;i.dataset.campo=c.nome;i.setAttribute('aria-label',s.titulo+': '+c.nome)
   const b=el('button',{type:'button',title:'Copiar',onclick:async()=>{await navigator.clipboard.writeText(i.value);b.replaceChildren(ic('certo'));setTimeout(()=>b.replaceChildren(ic('copiar')),1200)}},ic('copiar'));b.setAttribute('aria-label','Copiar '+c.nome)
   const sim=el('button',{type:'button',className:'sim'},ic('certo')),nota=el('small',{className:'nota'}),de=el('small',{textContent:c.origem&&!c.mexido?'de: '+c.origem:''}),d=el('div',{},el('span',{textContent:c.nome}),el('div',{className:'cx'},i,...(v?v.botao(c.origem):[]),b,sim),nota,de)
-  const pintar=()=>{const cheio=!!i.value.trim(),ok=cheio&&c.conferido;i.dataset.ok=ok?'1':'';i.dataset.estado=ok?'':!cheio?'manual':c.conferir?'conferir':''
-   d.className=ok?'feito':!cheio?'':c.conferir?'achou duvida':'achou';sim.disabled=!cheio;sim.title=ok?'Conferido. Clique para desfazer':'Confirmar este dado';sim.setAttribute('aria-label',sim.title+': '+c.nome);sim.setAttribute('aria-pressed',String(!!ok))
-   nota.textContent=ok?'Conferido':!cheio?'Preencha à mão':c.conferir?'Em dúvida: confira com o documento':c.mexido?'Digitado por você: confirme':'';if(c.mexido)de.textContent='';contar()}
-  const marcar=q=>{if(!i.value.trim()||i.readOnly)return;c.conferido=q;pintar();sujar(eu)}
-  sim.onclick=()=>marcar(!c.conferido)
+  // Lido sem duvida ou digitado ja vale como confirmado; so o amarelo espera o clique.
+  const pintar=()=>{const cheio=!!i.value.trim(),ok=cheio&&(c.conferido||!c.conferir);i.dataset.ok=ok?'1':'';i.dataset.estado=ok?'':!cheio?'manual':c.conferir?'conferir':''
+   d.className=ok?'feito':!cheio?'':'achou duvida';sim.disabled=!cheio;sim.title=ok?'Confirmado. Clique para marcar em dúvida':'Confirmar este dado';sim.setAttribute('aria-label',sim.title+': '+c.nome);sim.setAttribute('aria-pressed',String(!!ok))
+   nota.textContent=ok?'Confirmado':!cheio?'Preencha à mão':'Em dúvida: confira com o documento';if(c.mexido)de.textContent='';contar()}
+  const marcar=q=>{if(!i.value.trim()||i.readOnly)return;c.conferido=q;c.marcado=!q;if(!q)c.conferir=true;pintar();sujar(eu)}
+  sim.onclick=()=>marcar(i.dataset.ok!=='1')
   // Enter confirma e vai para o proximo campo.
   i.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();marcar(true);const l=campos.flat();l[l.indexOf(i)+1]?.focus()}
-  i.oninput=()=>{c.valor=i.value;c.conferir=c.conferido=false;c.mexido=true;pintar();sujar(eu)};i.pintar=pintar;i.marcar=marcar;i.campo=c;pintar();return d}))))
+  i.oninput=()=>{c.valor=i.value;c.conferir=c.conferido=c.marcado=false;c.mexido=true;pintar();sujar(eu)};i.pintar=pintar;i.marcar=marcar;i.campo=c;pintar();return d}))))
  const tudo=el('div',{},...secoes),corpo=v?el('div',{className:'comdoc'},v.caixa,tudo):tudo;v?.iniciar()
  const enviar=bot('enviar','Enviar ao Portal',{className:'p'}),feito=()=>{enviar.disabled=true;mudar(enviar,'certo','Enviada ao Portal');x.querySelectorAll('.sim').forEach(b=>b.hidden=true);campos.flat().forEach(i=>i.readOnly=true)
   aviso.replaceWith(el('div',{className:'aviso'},el('p',{},`Enviada em ${quando(f.enviada.quando)}, com ${f.enviada.documentos} documento(s). Para conferir e aprovar, abra Transportes › Documentos recebidos. `,bot('fora','Abrir o Portal',{href:'http://127.0.0.1:3000/portal_rh/',target:'_blank',rel:'noopener'}))))}

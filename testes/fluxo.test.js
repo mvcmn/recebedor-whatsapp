@@ -107,7 +107,7 @@ test('histórico: guarda fichas, correções e envio; não lê a mesma foto duas
   const id = x.atual, j = f[0].secoes.findIndex(s => s.titulo.startsWith('3')), k = f[0].secoes[j].campos.findIndex(q => q.nome === 'Cidade'), valores = []; (valores[j] = [])[k] = { valor: 'JACAREI' }
   x.salvar({ versao: 1, indice: 0, valores }); { // conferir fica salvo, da para desfazer, e mudar o valor pede para conferir de novo
     const nome = f[0].secoes[j].campos.findIndex(y => y.nome === 'Nome'), campo = () => x.historico.obter(id).fichas[0].secoes[j].campos[nome], marca = v => { const l = []; (l[j] = [])[nome] = v; x.salvar({ versao: 1, indice: 0, valores: l }) }, valor = campo().valor
-    marca({ valor, conferido: true }); assert.equal(campo().conferido, true); marca({ valor, conferido: false }); assert.equal(campo().conferido, false); marca({ valor: ' ', conferido: true }); assert.equal(campo().conferido, false); marca({ valor, conferido: true })
+    marca({ valor, conferido: true }); assert.equal(campo().conferido, true); marca({ valor, conferido: false }); assert.equal(campo().conferido, false); marca({ valor, marcado: true }); assert.equal(campo().conferir, true, 'posto em duvida fica amarelo'); marca({ valor: ' ', conferido: true }); assert.equal(campo().conferido, false); marca({ valor, conferido: true })
   }
   x.enviada(1, 1, { id: 9, documentos: 1 }); assert.throws(() => x.salvar({ versao: 7, indice: 0, valores }), /mudaram/)
   c.fechar(); c = new Conversas(p); x = abrir() // religou o programa

@@ -43,7 +43,7 @@ O aviso aparece só nesta tela. Se ela estiver fechada, ninguém é avisado.
 - Arquivos: PDF, Word (.docx), JPG e PNG de até 10 MB. Arquivo antigo pode não existir mais no celular; o item mostra o erro.
 - A leitura é feita neste computador (Tesseract). Nada vai para serviço externo.
 - Motorista terceiro: reconhece CNH, CRLV, ANTT, comprovante de residência, PIS, RG, recibo de VPO e número de nota. CPF, CNPJ, CNH, RENAVAM e PIS só entram com dígito verificador certo. Placa e chassi não têm essa conferência: compare com o documento.
-- Cada campo da ficha sai como lido (azul), em dúvida (amarelo: só uma leitura achou, ou as leituras discordam) ou vazio (preencher à mão). O **✓** de cada campo (ou Enter) marca como conferido (verde) e fica salvo; dá para desfazer. Ao enviar com campo em dúvida não confirmado, a tela pergunta antes.
+- Campo lido sem dúvida, ou digitado, já entra confirmado (verde). Em dúvida (amarelo: só uma leitura achou, ou as leituras discordam) espera o **✓** ou Enter. Vazio: preencher à mão. Clicar no ✓ de um verde o põe em dúvida
 - Duas CNHs: a do proprietário é separada pelo nome do arquivo ou pelo CPF do dono do veículo. Duas ANTTs: a da carreta vira um segundo proprietário.
 - Na conferência, o documento aparece ao lado dos campos, com zoom e giro. O botão **Ver** de cada campo abre o documento de onde o valor saiu.
 - O programa não digita no Fleetcom nem na PAMCARD.

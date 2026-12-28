@@ -128,5 +128,5 @@ export class Conversas {
 
   compactar() { this.db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);') } // tira do disco o que foi apagado
   fechar() { this.db.close() }
-  apagarTudo() { this.db.exec('DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM info; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);') }
+  apagarTudo() { this.db.exec(`DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM info WHERE chave NOT IN ('copiaDesde','copia'); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`) }
 }
