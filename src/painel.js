@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import QRCode from 'qrcode'
 import { gerarXlsx } from './planilha.js'
 import { Freio } from './acesso.js'
+import { LIMITE_BYTES, tipoDoConteudo } from './armazem.js'
 import { oQueFalta } from './pedido.js'
 import { problemaDaFoto } from './foto.js'
 import { CAMPOS, OBRIGATORIOS } from './campos.js'
@@ -53,6 +54,9 @@ export function criarPainel({ contas, porta, endereco = null, teste = false }) {
     '/motorista/enviar': async (c, { extracao, envio }) => envio.mandar(extracao.ficha(c.versao, c.indice).contato, c.texto),
     '/auto/config': (c, { robo }) => { robo.configurar(c); return robo.situacao() },
     '/auto/contato': (c, { robo }) => { for (const x of [c.contato ?? []].flat().slice(0, 500)) robo.acao(String(x), c.acao); return robo.situacao() },
+    '/conversa/lida': (c, { conversas }) => { conversas.marcarLida(String(c.contato)); return {} },
+    // A equipe escreveu pela tela: o assistente para neste contato antes de a mensagem sair.
+    '/conversa/enviar': async (c, { conversas, envio, robo }) => { const x = String(c.contato); robo.equipeEscreveu(x); await envio.mandar(x, c.texto, { chat: true }); conversas.marcarLida(x); return {} },
     '/testar': async (_, { whatsapp }) => ({ ok: await whatsapp.testar() }),
     '/reconectar': async (_, { whatsapp }) => { await whatsapp.reconectar(); return {} },
     '/assumir': async (_, ctx) => { await contas.assumirAntiga(ctx); return {} },
@@ -74,7 +78,7 @@ export function criarPainel({ contas, porta, endereco = null, teste = false }) {
       if (req.url === '/vivo') return json({ ok: true }) // para o servidor saber que o programa esta de pe
       if (endereco) res.setHeader('Strict-Transport-Security', 'max-age=31536000')
       if (!hosts().includes(req.headers.host)) return json({ erro: 'endereço recusado' }, 403) // outro site apontando para ca
-      const { pathname } = new URL(req.url, 'http://x')
+      const { pathname, searchParams: q } = new URL(req.url, 'http://x')
       const sid = (req.headers.cookie ?? '').match(/(?:^|;\s*)recebedor_sessao=([0-9a-f]{64})(?:;|$)/)?.[1]
       if (req.method === 'GET') {
         if (pathname === '/') {
@@ -89,12 +93,23 @@ export function criarPainel({ contas, porta, endereco = null, teste = false }) {
           return json({
             fase: estado.fase, erro: estado.erro, conta: estado.conta, progresso: estado.historico ?? null, aviso: estado.avisos.at(-1)?.texto ?? '',
             qr: estado.qr ? await QRCode.toDataURL(estado.qr, { width: 280, margin: 2 }) : null, ...conversas.resumo(),
-            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, teste, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao(), contas.assistente.situacao()), atual: extracao.atual, auto: s.ctx.robo.resumo()
+            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, teste, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao(), contas.assistente.situacao()), atual: extracao.atual, auto: s.ctx.robo.resumo(), novas: conversas.abertas().reduce((n, c) => n + c.novas, 0)
           })
         }
         if (pathname === '/contatos') return json(conversas.contatos())
         if (pathname === '/itens') return json(extracao.itens.map(({ lido, ...i }) => i))
         if (pathname === '/historico') return json(extracao.historico.listar())
+        if (pathname === '/conversas') return json(conversas.abertas())
+        if (pathname === '/conversa') { const c = q.get('contato') ?? ''; return json({ mensagens: conversas.conversa(c, { depois: Number(q.get('depois')) || 0, antes: Number(q.get('antes')) || 0 }), auto: s.ctx.robo.de(c) ?? null, ouvidos: conversas.ouvidos(c) }) }
+        // Foto, PDF ou audio da conversa: do disco se ja foi extraido; senao, baixa do WhatsApp so para mostrar, sem guardar.
+        if (pathname === '/midia') {
+          const m = conversas.mensagem(q.get('contato') ?? '', q.get('id') ?? ''); if (!m?.bruto) return json({ erro: 'não encontrado' }, 404)
+          if (m.tamanho > LIMITE_BYTES) return json({ erro: 'Arquivo maior que 10 MB: abra no celular.' }, 413)
+          const guardado = m.tipo !== 'audio' && armazem.deMensagem(m.contato, m.quando), b = guardado ? await armazem.conteudo(guardado) : await s.ctx.whatsapp.baixar(conversas.original(m)), t = m.tipo === 'audio' ? { ext: 'ogg', mime: 'audio/ogg' } : tipoDoConteudo(b)
+          if (!t) return json({ erro: 'Este tipo de arquivo não abre aqui.' }, 415)
+          res.setHeader('Cache-Control', 'private, max-age=3600')
+          res.writeHead(200, { 'Content-Type': t.mime, 'Content-Length': b.length, 'Content-Disposition': `${t.ext === 'docx' ? 'attachment' : 'inline'}; filename="arquivo.${t.ext}"` }); return res.end(b)
+        }
         if (pathname === '/auto') return json(s.ctx.robo.situacao())
         if (pathname === '/copia') return json(s.ctx.copia.situacao())
         if (pathname === '/campos') return json({ campos: CAMPOS, obrigatorios: OBRIGATORIOS })

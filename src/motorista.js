@@ -270,7 +270,7 @@ export function lerCampos(tipo, leituras) {
 // Frente e verso em arquivos separados viram um documento so.
 function fundir(lista) {
   if (lista.length < 2) return lista[0]
-  const m = { tipo: lista[0].tipo, r: {}, duvida: new Set(), origem: lista[0].origem, de: {}, dica: lista.map(a => a.dica).join(' ') }
+  const m = { tipo: lista[0].tipo, forte: lista.some(a => a.forte), r: {}, duvida: new Set(), origem: lista[0].origem, de: {}, dica: lista.map(a => a.dica).join(' ') }
   for (const a of lista) for (const [k, x] of Object.entries(a.r)) {
     // Outra foto do mesmo documento: igual tira a duvida; diferente e sem duvida vale mais.
     if (m.r[k] == null || (x != null && m.duvida.has(k) && !a.duvida.has(k) && m.r[k] !== x)) { m.r[k] = x; m.de[k] = a.origem; m.duvida.delete(k); if (a.duvida.has(k)) m.duvida.add(k) } else if (m.r[k] === x && m.de[k] !== a.origem) m.duvida.delete(k)
@@ -295,11 +295,12 @@ export function analisarDoc(d) {
     const juntos = outrosTipos(p.join('\n'), tipo)
     if (juntos.length) avisos.push(`${d.origem} tem mais de um documento na mesma foto (${[tipo, ...juntos].map(k => NOMES[k]).join(', ')}). Confira cada dado, ou peça uma foto de cada um.`)
     if (tipo === 'CNH' && (semAcento(p[0]).match(/CARTEIRA NACIONAL DE HABILITA/g) ?? []).length > 1 && cpfs(semAcento(p[0])).length > 1) avisos.push(`${d.origem} parece ter mais de uma CNH na mesma foto. Li só a primeira: peça uma foto de cada.`)
-    for (const k of juntos) { tipos.add(k); const x = lerCampos(k, p); achados.push({ tipo: k, r: x.r, duvida: new Set(Object.keys(x.r)), dica: semAcento(`${d.origem} ${d.dica ?? ''}`), origem: `${NOMES[k]} · ${d.origem}` }) }
+    for (const k of juntos) { tipos.add(k); const x = lerCampos(k, p); achados.push({ tipo: k, forte: true, r: x.r, duvida: new Set(Object.keys(x.r)), dica: semAcento(`${d.origem} ${d.dica ?? ''}`), origem: `${NOMES[k]} · ${d.origem}` }) }
     const { r, divergentes, duvida } = lerCampos(tipo, p)
     if (Object.keys(r).length) leu = true; else vazios.add(tipo)
     for (const [k, a, b] of divergentes) avisos.push(`Confira ${NOME_CAMPO[k]} em ${d.origem}: li "${a}" e também "${b}".`)
-    achados.push({ tipo, r, duvida: d.incerto || juntos.length ? new Set(Object.keys(r)) : duvida, dica: semAcento(`${d.origem} ${d.dica ?? ''}`), origem: `${NOMES[tipo]} · ${d.origem}` })
+    // forte: nao se sabe de quem e o dado. Sem isso, a duvida e so da leitura, e o valor vale.
+    achados.push({ tipo, r, forte: !!d.incerto || !!juntos.length, duvida: d.incerto || juntos.length ? new Set(Object.keys(r)) : duvida, dica: semAcento(`${d.origem} ${d.dica ?? ''}`), origem: `${NOMES[tipo]} · ${d.origem}` })
   }
   if (!leu) for (const k of vazios) avisos.push(`${NOMES[k]} (${d.origem}): não consegui ler. Preencha à mão olhando o documento, ou peça uma foto mais nítida ou o PDF original.`)
   const documento = { origem: d.origem, arquivo: d.arquivo, chave: d.chave ?? d.arquivo, ...(d.pagina && { pagina: d.pagina }), por: d.por ?? '', incerto: !!d.incerto, tipo: manual ? NOMES.MANUAL : tipos.size ? [...tipos].map(t => NOMES[t]).join(' + ') : 'Nada legível' }
@@ -312,7 +313,7 @@ export function montarMotorista({ docs, mensagens = [], numero = '' }) {
   const incertos = new Set(lidos.filter(x => x.documento.incerto).flatMap(x => x.achados.map(a => a.origem)))
   const de = tipo => achados.filter(a => a.tipo === tipo)
   // Primeiro valor existente entre as fontes, com a origem.
-  const v = (...pares) => { for (const [a, k] of pares) if (a?.r[k]) return { valor: a.r[k], origem: a.de?.[k] ?? a.origem, ...(a.duvida.has(k) && { conferir: true }) }; return { valor: '' } }
+  const v = (...pares) => { for (const [a, k] of pares) if (a?.r[k]) return { valor: a.r[k], origem: a.de?.[k] ?? a.origem, ...(a.duvida.has(k) && (a.forte ? { conferir: true } : { leve: true })) }; return { valor: '' } }
   const fixo = (valor, origem) => ({ valor: valor ?? '', origem: valor ? origem : undefined, ...(valor && incertos.has(origem) && { conferir: true }) })
   const casa = fundir(de('RESIDENCIA').sort((a, b) => Object.keys(b.r).length - Object.keys(a.r).length).slice(0, 1)), pis = de('PIS').find(a => a.r.pis), rg = de('RG')[0], vpo = de('VPO')[0]
   const veiculos = [...Map.groupBy(de('CRLV'), (a, i) => a.r.placa ?? a.r.renavam ?? i).values()].map(fundir).sort((a, b) => !!a.r.carreta - !!b.r.carreta)
@@ -352,7 +353,7 @@ export function montarMotorista({ docs, mensagens = [], numero = '' }) {
   const pj = donoDoc && dig(donoDoc).length === 14, mesmo = !!donoDoc && donoDoc === cnh?.r.cpf
   const pessoa = mesmo ? cnh : cnhDono?.r.cpf === donoDoc ? cnhDono : null, moradia = mesmo ? casa : null
   const txt = semAcento(mensagens.join('\n'))
-  const fone = numero ? { ...fixo(numero.replace(/^55(?=\d{10,11}$)/, ''), 'contato do WhatsApp, confira se é o do motorista'), conferir: true } : fixo()
+  const fone = numero ? { ...fixo(numero.replace(/^55(?=\d{10,11}$)/, ''), 'contato do WhatsApp, confira se é o do motorista'), leve: true } : fixo()
   if (antt?.r.doc && cavalo?.r.dono && antt.r.doc !== cavalo.r.dono) avisos.push('O dono da ANTT não é o mesmo do CRLV do cavalo. O manual manda usar o responsável da ANTT.')
   if (vpo?.r.placa && cavalo?.r.placa && vpo.r.placa !== cavalo.r.placa) avisos.push(`O recibo de VPO é da placa ${vpo.r.placa}, mas o CRLV é da ${cavalo.r.placa}.`)
   if (vpo?.r.doc && donoDoc && vpo.r.doc !== donoDoc) avisos.push('O contratado do recibo de VPO não é o proprietário dos outros documentos.')

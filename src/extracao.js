@@ -17,6 +17,7 @@ function manter(antes, nova) {
     const v = velha.secoes.find(x => x.titulo === s.titulo)?.campos.find(x => x.nome === c.nome); if (!v) continue
     const d = fonte(velha, v.origem)
     if (v.mexido || (v.conferido && (!d || nova.chaves.includes(d.chave)))) Object.assign(c, { valor: v.valor, origem: v.origem, conferir: v.conferir, conferido: v.conferido, mexido: v.mexido, marcado: v.marcado })
+    else if (v.origem === 'digitado pelo motorista' && (!c.valor || c.leve)) { delete c.leve; Object.assign(c, { valor: v.valor, origem: v.origem }) }
     else if (v.marcado && v.valor === c.valor) c.conferir = c.marcado = true // a pessoa pos em duvida
   }
   return nova
@@ -205,19 +206,22 @@ export class Extracao {
   // O que a equipe digitou ou confirmou fica; documento que ela apagou nao volta (vistos).
   async juntar({ contato, desde, id, completar }) {
     const e = (id && this.historico.obter(id)) || null, vistos = new Set(e?.vistos ?? [])
-    const achadas = this.conversas.sql('SELECT * FROM mensagens WHERE contato=? AND minha=0 AND quando>=? ORDER BY quando, rowid').all(contato, desde).filter(m => !vistos.has(m.id))
+    const achadas = this.conversas.sql("SELECT * FROM mensagens WHERE contato=? AND minha=0 AND tipo<>'audio' AND quando>=? ORDER BY quando, rowid").all(contato, desde).filter(m => !vistos.has(m.id))
     this.itens = (e?.itens ?? []).map(i => ({ ...i })); await this.#rodar(achadas); rotular(this.itens)
     const meus = this.itens.filter(i => i.contato === contato), lidos = await this.#documentos(meus), fora = this.#ignorar(lidos.docs)
     const montadas = this.#montar(contato, meus, lidos, separar(lidos.docs.filter(d => !fora.includes(d))))
     // Le de novo do banco: a equipe pode ter mexido enquanto as fotos eram lidas.
     const agora = e ? this.historico.obter(id) : null
     if (e && !agora) throw new Error('A extração foi apagada enquanto eu lia.')
-    const antes = agora?.fichas ?? [], fichas = montadas.map(f => manter(antes, f)); if (fichas.length === 1) completar?.(fichas[0], meus.filter(i => i.tipo === 'mensagem').map(i => i.texto))
+    const antes = agora?.fichas ?? [], fichas = montadas.map(f => manter(antes, f)); completar?.(fichas, meus.filter(i => i.tipo === 'mensagem').map(i => i.texto))
     const nome = this.conversas.contatos().find(c => c.id === contato), dia = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
     const novo = { quando: Date.now(), de: dia(desde), ate: dia(Date.now()), versao: 0, contatos: [{ id: contato, nome: nome?.nome || nome?.numero || 'Contato sem nome' }], ...agora, automatica: true, itens: this.itens.map(limpo), marcados: meus.map(i => i.id), fichas, ignorados: this.#fora(contato, fora), vistos: [...vistos, ...achadas.map(m => m.id)] }
     novo.versao++; novo.ate = dia(Date.now())
     if (agora) this.historico.gravar(id, novo); else id = this.historico.criar(novo)
-    return { id, fichas, itens: novo.itens }
+    // O que ele digitou agora, para o assistente confirmar na conversa.
+    const chave = (s, c) => `${s.titulo}|${c.nome}|${c.valor}`, tinha = new Set(antes.flatMap(f => f.secoes.flatMap(s => s.campos.map(c => chave(s, c)))))
+    const anotados = [...new Set(fichas.flatMap(f => f.secoes.flatMap(s => s.campos.filter(c => c.origem === 'digitado pelo motorista' && !tinha.has(chave(s, c))).map(c => c.nome))))]
+    return { id, fichas, itens: novo.itens, anotados }
   }
 
   // Responde na hora e le por tras: a pessoa pode fechar a pagina enquanto espera a vez.

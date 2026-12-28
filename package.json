@@ -1,6 +1,6 @@
 {
   "name": "recebedor-whatsapp",
-  "version": "0.21.1",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "description": "Piloto: escolhe contatos e periodo no WhatsApp (nao oficial), extrai e manda para rascunho no Portal local. Nunca envia mensagem.",

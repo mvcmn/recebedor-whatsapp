@@ -33,8 +33,8 @@ export function escutar(ev, { conversas, estado, avisar, sinais, aoChegar }) {
   })))
   // Depois de guardar: avisa o atendimento automatico. Falha dele nao atrapalha o recebimento.
   ev.on('messages.upsert', () => { const l = novas; novas = []; if (aoChegar) for (const m of l) try {
-    const c = m.message && normalizeMessageContent(m.message), tipo = c?.audioMessage ? 'audio' : conteudoDe(m.message)?.tipo
-    if (tipo) aoChegar({ contato: conversas.idDe(m.key.remoteJid, m.key.remoteJidAlt), id: m.key.id, minha: !!m.key.fromMe, tipo, quando: Number(m.messageTimestamp ?? 0) * 1000 })
+    const c = m.message && normalizeMessageContent(m.message), dado = conteudoDe(m.message), tipo = c?.audioMessage ? 'audio' : dado?.tipo
+    if (tipo) aoChegar({ contato: conversas.idDe(m.key.remoteJid, m.key.remoteJidAlt), id: m.key.id, minha: !!m.key.fromMe, tipo, texto: dado?.texto ?? '', quando: Number(m.messageTimestamp ?? 0) * 1000 })
   } catch (e) { avisar(`Atendimento automático: ${e.message}`) } })
   ev.on('messages.update', seguro(us => us.forEach(u => u.update?.message === null && conversas.apagarMensagem(u.key))))
 }
@@ -123,6 +123,7 @@ export function criarWhatsapp({ pastaSessao, conversas, estado, avisar, sinais, 
       const demorou = new Promise((_, r) => { t = setTimeout(() => r(Object.assign(new Error('O WhatsApp não confirmou o envio. Veja no celular se a mensagem foi antes de tentar de novo.'), { talvez: true })), esperas.envio ?? 20_000) })
       try { await Promise.race([Promise.resolve(s.sendMessage(jid, { text: texto }, messageId ? { messageId } : {})).catch(e => { throw new Error(`Não consegui enviar: ${e.message}`) }), demorou]) } finally { clearTimeout(t) }
     },
+    digitando: async jid => { if (estado.fase === 'CONECTADO') await sock.sendPresenceUpdate('composing', jid) },
     baixar: msg => {
       if (estado.fase !== 'CONECTADO') throw new Error('o WhatsApp não está conectado')
       // Arquivo antigo pode ter saido do servidor: nesse caso a biblioteca pede ao celular para subir de novo.

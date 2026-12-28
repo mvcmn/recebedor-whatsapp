@@ -19,6 +19,7 @@ export function conteudoDe(mensagem) {
   if (!m) return null
   const a = m.documentMessage ?? m.imageMessage
   if (a) return { tipo: m.documentMessage ? 'documento' : 'imagem', texto: a.caption ?? '', nome: a.fileName ?? '', tamanho: Number(a.fileLength ?? 0) }
+  if (m.audioMessage) return { tipo: 'audio', texto: '', nome: '', tamanho: Number(m.audioMessage.fileLength ?? 0) } // so para ouvir na tela; nao entra em extracao
   const texto = m.conversation || m.extendedTextMessage?.text
   return texto ? { tipo: 'mensagem', texto, nome: '', tamanho: 0 } : null
 }
@@ -37,7 +38,9 @@ export class Conversas {
       CREATE TABLE IF NOT EXISTS envios(id INTEGER PRIMARY KEY AUTOINCREMENT, contato TEXT NOT NULL, quando INT NOT NULL);
       CREATE TABLE IF NOT EXISTS auto(contato TEXT PRIMARY KEY, desde INT, estado TEXT, tentativas INT, faltava INT, extracao INT, vence INT, motivo TEXT, audio INT, erros INT, visto INT, atualizado INT);
       CREATE TABLE IF NOT EXISTS auto_lista(contato TEXT PRIMARY KEY, responder INT NOT NULL);
+      CREATE TABLE IF NOT EXISTS conversa_lida(contato TEXT PRIMARY KEY, linha INT NOT NULL);
       CREATE TABLE IF NOT EXISTS info(chave TEXT PRIMARY KEY, valor TEXT);`)
+    for (const c of ['pergunta TEXT', 'pulados TEXT', 'tentou INT', 'chama TEXT', 'lembrado INT']) try { this.db.exec(`ALTER TABLE auto ADD COLUMN ${c}`) } catch {} // ja existe
     this.q = {}
   }
 
@@ -115,6 +118,26 @@ export class Conversas {
   ehMinha(id) { return id === normalizarNumero(this.info('conta')) }
   numeroDe(id) { return this.ehMinha(id) ? '' : this.sql('SELECT numero FROM contatos WHERE id=?').get(id)?.numero ?? '' }
 
+  // Tela de conversas. Quem nunca foi aberto aqui conta como lido ate a primeira mensagem nova depois de ligar esta tela.
+  abertas() {
+    if (!this.info('conversasDesde')) this.gravarInfo('conversasDesde', this.sql('SELECT COALESCE(MAX(rowid),0) r FROM mensagens').get().r)
+    const inicio = Number(this.info('conversasDesde'))
+    return this.sql(`SELECT c.id, COALESCE(c.salvo,c.perfil,'') nome, COALESCE(c.numero,'') numero, m.tipo, substr(m.texto,1,90) texto, m.minha, m.quando,
+      (SELECT COUNT(*) FROM mensagens x WHERE x.contato=c.id AND x.minha=0 AND x.rowid>MAX(COALESCE(l.linha,0), ?)) novas
+      FROM contatos c JOIN mensagens m ON m.rowid=(SELECT rowid FROM mensagens y WHERE y.contato=c.id ORDER BY quando DESC, rowid DESC LIMIT 1)
+      LEFT JOIN conversa_lida l ON l.contato=c.id ORDER BY m.quando DESC, m.rowid DESC LIMIT 300`).all(inicio)
+  }
+  // depois: so as novas; antes: as 60 anteriores a uma linha.
+  conversa(contato, { depois = 0, antes = 0 } = {}) {
+    const campos = 'rowid linha, id, minha, quando, tipo, texto, nome, tamanho'
+    return depois ? this.sql(`SELECT ${campos} FROM mensagens WHERE contato=? AND rowid>? ORDER BY rowid LIMIT 200`).all(contato, depois)
+      : this.sql(`SELECT * FROM (SELECT ${campos} FROM mensagens WHERE contato=? AND (?=0 OR quando<(SELECT quando FROM mensagens WHERE rowid=?) OR (quando=(SELECT quando FROM mensagens WHERE rowid=?) AND rowid<?)) ORDER BY quando DESC, rowid DESC LIMIT 60) ORDER BY quando, linha`).all(contato, antes, antes, antes, antes)
+  }
+  ultimas(contato, desde, n = 20) { return this.sql("SELECT * FROM (SELECT rowid linha, minha, tipo, texto, nome FROM mensagens WHERE contato=? AND quando>=? ORDER BY quando DESC, rowid DESC LIMIT ?) ORDER BY linha").all(contato, desde, n) }
+  ouvidos(contato) { return this.sql("SELECT id, texto FROM mensagens WHERE contato=? AND tipo='audio' AND texto<>'' ORDER BY rowid DESC LIMIT 10").all(contato) }
+  marcarLida(contato) { this.sql('INSERT INTO conversa_lida VALUES(?,(SELECT COALESCE(MAX(rowid),0) FROM mensagens WHERE contato=?)) ON CONFLICT(contato) DO UPDATE SET linha=excluded.linha').run(contato, contato) }
+  mensagem(contato, id) { return this.sql('SELECT * FROM mensagens WHERE contato=? AND id=?').get(contato, id) }
+
   jidDe(id) { const n = this.sql('SELECT numero FROM contatos WHERE id=?').get(id)?.numero; return n ? `${n}@s.whatsapp.net` : id.startsWith('lid:') ? `${id.slice(4)}@lid` : `${id}@s.whatsapp.net` }
 
   resumo() { return this.sql('SELECT (SELECT COUNT(*) FROM contatos) contatos, (SELECT COUNT(*) FROM mensagens) mensagens, (SELECT MIN(quando) FROM mensagens) desde').get() }
@@ -132,7 +155,7 @@ export class Conversas {
   original(m) { return proto.WebMessageInfo.decode(m.bruto) }
 
   // O VACUUM pode renumerar as linhas: marca de novo ate onde o atendimento automatico ja viu.
-  compactar() { this.db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE); UPDATE auto SET visto=COALESCE((SELECT MAX(rowid) FROM mensagens m WHERE m.contato=auto.contato),0);') } // tira do disco o que foi apagado
+  compactar() { this.db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE); UPDATE auto SET visto=COALESCE((SELECT MAX(rowid) FROM mensagens m WHERE m.contato=auto.contato),0); UPDATE conversa_lida SET linha=COALESCE((SELECT MAX(rowid) FROM mensagens m WHERE m.contato=conversa_lida.contato),0);') } // tira do disco o que foi apagado
   fechar() { this.db.close() }
-  apagarTudo() { this.db.exec(`DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM envios; DELETE FROM auto; DELETE FROM auto_lista; DELETE FROM info WHERE chave NOT IN ('copiaDesde','copia'); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`) }
+  apagarTudo() { this.db.exec(`DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM envios; DELETE FROM auto; DELETE FROM auto_lista; DELETE FROM conversa_lida; DELETE FROM info WHERE chave NOT IN ('copiaDesde','copia'); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`) }
 }

@@ -52,6 +52,7 @@ export class Armazem {
   }
 
   caminho(d) { return join(this.pasta, `${d.id}.${d.ext}`) }
+  deMensagem(contato, quando) { return this.documentos.find(d => d.contato === contato && d.quando === quando) }
   obter(id) { return this.documentos.find(d => d.id === id) }
 
   // Do disco; se nao estiver mais aqui, do S3 (e volta a ficar no disco por um tempo).

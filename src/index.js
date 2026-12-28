@@ -28,6 +28,7 @@ try {
   if (nuvem) nuvem.testar().then(() => avisar(`S3 funcionando: ${nuvem.bucket}`), e => avisar(`S3 com problema: ${e.message}. Os documentos continuam no computador.`))
 } catch (e) { avisar(e.message) }
 const assistente = new Assistente(lerConfiguracaoIa(join(pasta, 'ia.env'), process.env), { avisar })
+if (assistente.ouve) avisar(`Áudio (só se ligar na tela Automático): ${assistente.ouvidos.map(x => x.nome).join(', depois ')}`)
 if (assistente.lista.length) avisar(`Assistente de mensagens: ${assistente.lista.map(x => x.nome).join(', depois ')}`)
 const contas = new Contas(pasta, { versoes, nuvem, assistente, criarWhatsapp, lerDocumento, criarPortal: () => contasTeste ? new EntradaTeste(contasTeste) : new Portal(), dias: Number(process.env.DIAS ?? 180), vagas, avisar, ligar: !process.env.SEM_WHATSAPP })
 criarPainel({ contas, porta, endereco, teste: !!contasTeste })

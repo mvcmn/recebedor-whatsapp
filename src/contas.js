@@ -41,7 +41,7 @@ export class Contas {
     ctx.envio = new Envio({ conversas, whatsapp: ctx.whatsapp })
     ctx.extracao = new Extracao({ conversas, armazem, baixar: ctx.whatsapp.baixar, sinais, conta: chave, lerDocumento: this.lerDocumento, fila: this.fila })
     const extrair = { conversas, armazem, baixar: ctx.whatsapp.baixar, sinais, conta: chave, lerDocumento: this.lerDocumento, fila: this.fila }
-    ctx.robo = new Robo({ conversas, armazem, envio: ctx.envio, estado, assistente: this.assistente, extracao: ctx.extracao, criarExtracao: () => new Extracao({ ...extrair, solta: true }), avisar, ...(this.tempos && { tempos: this.tempos }) })
+    ctx.robo = new Robo({ conversas, armazem, envio: ctx.envio, estado, assistente: this.assistente, extracao: ctx.extracao, baixar: ctx.whatsapp.baixar, criarExtracao: () => new Extracao({ ...extrair, solta: true }), avisar, ...(this.tempos && { tempos: this.tempos }) })
     ctx.copia = new Copia({ conta: chave, conversas, historico: ctx.extracao.historico, armazem, nuvem: this.nuvem, avisar })
     this.abertas.set(chave, ctx)
     ctx.copia.fazer()

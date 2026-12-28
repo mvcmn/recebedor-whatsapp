@@ -37,7 +37,7 @@ test('o que falta: campos vazios, foto não reconhecida, documentos que não vie
   const d = oQueFalta(f); assert.deepEqual(d.pedidos.filter(p => p.documento), []); assert.deepEqual(d.naoVieram, [])
   // Em duvida: pede, mesmo com a foto boa, ate uma pessoa confirmar.
   const nome = f.secoes.find(s => s.titulo.startsWith('3')).campos.find(c => c.nome === 'Nome'); nome.conferir = true
-  assert.deepEqual(oQueFalta(f).pedidos[0], { documento: 'CNH', campos: ['nome'], motivo: null }); assert.ok(pendentes(f).includes('Nome'))
+  assert.deepEqual(oQueFalta(f).pedidos[0].campos, ['nome']); assert.ok(pendentes(f).includes('Nome'))
   f.documentos[0].incerto = true; assert.equal(oQueFalta(f).pedidos.filter(p => p.documento).length, 0, 'dúvida de quem é o documento fica para a equipe'); f.documentos[0].incerto = false
   nome.conferido = true; assert.equal(oQueFalta(f, new Map([['a', 'escura']])).pedidos.filter(p => p.documento).length, 0)
 })

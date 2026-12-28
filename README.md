@@ -32,19 +32,31 @@ Quem já tinha a versão 0.1: o histórico só vem ao conectar. Clique em **Cone
 - Quem escreve: Groq, depois Claude, depois um texto pronto. Sem chave nenhuma, vale o texto pronto. Chaves: `bash configurar-ia.sh` (ficam em `dados/ia.env`). O Claude é pago e para em 200 pedidos por dia (`CLAUDE_LIMITE_DIA`).
 - Para a IA vai só o nome do documento e do campo, o motivo e as 3 últimas mensagens escritas pelo motorista, sem números, placas, links e e-mails. Um nome escrito por ele na mensagem vai. Fotos e valores da ficha nunca vão.
 
+## Conversas
+
+- **Conversas**, no menu lateral, mostra as conversas do WhatsApp da conta, com fotos, PDFs e áudios, e deixa responder por ali. Fotos e áudios são baixados só para mostrar; não ficam guardados nem vão para o S3.
+- Escrever por ali conta como a equipe assumindo: o assistente para naquele contato até clicar em **Devolver ao assistente** ou passar 24 horas.
+- Só responde a quem já escreveu. Até 200 mensagens por contato em 24 horas. Não marca como lida no celular do motorista, e grupos não aparecem.
+
 ## Atendimento automático
 
-- Vem **desligado**. O botão **Automático** liga por conta, para todos que escreverem ou só para os contatos escolhidos.
-- Pergunta se a pessoa é motorista e quer se cadastrar. Se sim, pede os documentos; se não, avisa que é só para cadastro e chama a equipe. Quem já chega mandando documento, ou dizendo que quer se cadastrar, pula a pergunta.
-- Espera 45 segundos depois da última foto, lê tudo, pede o que faltou (até 3 vezes) e monta a ficha no Histórico. Nunca envia ao Portal.
-- O que o motorista digitar entra na ficha em amarelo, se passar na conferência (`src/digitado.js`).
-- Chama a equipe quando a pessoa pergunta outra coisa, depois de 3 pedidos, ou com documentos de mais de 3 pessoas. Sem IA disponível, qualquer texto que não seja um recado simples também vai para a equipe.
-- Para sozinho no contato por 24 horas quando alguém da equipe escreve na conversa. Limite de 12 mensagens por contato em 24 horas.
-- Áudio não é ouvido: pede para escrever.
+- Vem **desligado**. A tela **Automático**, no menu lateral, liga por conta, para todos que escreverem ou só para os contatos escolhidos.
+- **A IA conversa e a ferramenta confere** (`src/conversador.js`). A IA recebe as últimas 20 mensagens, o que falta e o que já foi preenchido (só os nomes dos campos), e devolve o que entendeu e a resposta. Um dado só entra se a pessoa escreveu mesmo aquilo e se passa na conferência do campo. Resposta com promessa, link, número comprido ou etiqueta não sai.
+- **Segunda chance:** se a resposta da IA sai com defeito (promessa, número que não confere, mensagem repetida, documento e dado juntos), ela recebe o motivo e corrige uma vez. Isso gasta um segundo pedido. Só depois valem as regras e o texto pronto.
+- **Alertas:** documentos de pessoas diferentes, CNH vencida e ANTT de outro dono vão para a IA sem nome nem número, para ela perguntar.
+- **Ensinar a IA sobre a JBG** (tela Automático, até 2.500 letras): texto da equipe que vai inteiro para a IA. Telefone, link e valor só saem na resposta se estiverem nele.
+- **O que vai para fora:** o texto da conversa, inclusive nomes e endereços escritos nela. Números de 5 dígitos ou mais, datas, placas, chassi, links e e-mails viram etiquetas (`«1»`). Fotos, PDFs e valores da ficha nunca vão. Ordem: Groq, depois Claude (até 1.000 mensagens por dia, `CLAUDE_LIMITE_CONVERSA`).
+- **Sem IA** (sem chave, sem cota ou resposta ruim), valem as regras e os textos prontos (`src/robo.js`, `src/pergunta.js`).
+- Correção: muda o que a pessoa digitou ou o que foi lido com menos certeza. Dado lido com certeza, ou confirmado pela equipe, não muda: vira aviso na ficha.
+- Espera 45 segundos depois da última foto e lê tudo. Até 4 conversas ao mesmo tempo; a leitura das fotos entra em fila. Para em 3 pedidos de documento sem resposta e com documentos de mais de 3 pessoas. Nunca envia ao Portal.
+- Pergunta fora do cadastro (frete, valor, prazo) aparece na lista como **Pergunta para a equipe**, e a conversa continua. Se a pessoa pede para falar com alguém, o assistente para.
+- Para no contato por 24 horas quando alguém da equipe escreve na conversa. Limite de 60 mensagens por contato e 600 por conta em 24 horas.
+- **Lembrete:** um só, de 2 a 20 horas depois que a pessoa parou no meio, entre 8h e 20h.
+- **Áudio:** vem desligado. Ligado, vai para a Groq (Whisper) e, se ela falhar, para a OpenAI (`gpt-transcribe`, pago, até 300 áudios por dia, `OPENAI_AUDIOS_DIA`) virar texto, com tudo que a pessoa falar. O texto fica na conversa.
 
 ## Quando o WhatsApp muda
 
-A ligação não é oficial e pode parar depois de uma atualização do WhatsApp. O botão **Situação** mostra conexão, mensagens, arquivos e versão.
+A ligação não é oficial e pode parar depois de uma atualização do WhatsApp. **Situação**, no menu lateral, mostra conexão, mensagens, arquivos e versão.
 
 - **Versão recusada (erro 405):** o programa pergunta ao WhatsApp qual é a versão atual e tenta de novo sozinho. Se não resolver, avisa e tenta a cada 30 minutos.
 - **Conexão travada:** a cada hora consulta o próprio número (não manda mensagem). Sem resposta duas vezes, reconecta.
@@ -60,7 +72,7 @@ O aviso aparece só nesta tela. Se ela estiver fechada, ninguém é avisado.
 - Arquivos: PDF, Word (.docx), JPG e PNG de até 10 MB. Arquivo antigo pode não existir mais no celular; o item mostra o erro.
 - A leitura é feita neste computador (Tesseract). Nada vai para serviço externo.
 - Motorista terceiro: reconhece CNH, CRLV, ANTT, comprovante de residência, PIS, RG, recibo de VPO e número de nota. CPF, CNPJ, CNH, RENAVAM e PIS só entram com dígito verificador certo. Placa e chassi não têm essa conferência: compare com o documento.
-- Campo lido sem dúvida, ou digitado, já entra confirmado (verde). Em dúvida (amarelo: só uma leitura achou, ou as leituras discordam) espera o **✓** ou Enter. Vazio: preencher à mão. Clicar no ✓ de um verde o põe em dúvida
+- Campo lido sem dúvida, ou digitado, já entra confirmado (verde). Leitura com menos certeza (só uma leitura achou, ou elas discordam) também entra verde, com o aviso embaixo. Amarelo (não se sabe de quem é o documento, ou há dois na mesma foto) espera o **✓** ou Enter. Vazio: preencher à mão. Clicar no ✓ de um verde o põe em dúvida
 - Duas CNHs: a do proprietário é separada pelo nome do arquivo ou pelo CPF do dono do veículo. Duas ANTTs: a da carreta vira um segundo proprietário.
 - Na conferência, o documento aparece ao lado dos campos, com zoom e giro. O botão **Ver** de cada campo abre o documento de onde o valor saiu.
 - O programa não digita no Fleetcom nem na PAMCARD.
@@ -99,14 +111,14 @@ Limites: 1,4 GB de memória e 0,8 núcleo (`docker-compose.yml`). Seis senhas er
 - Os que já estavam no computador só sobem se você disser sim ao configurar.
 - **Ver** e a leitura buscam no S3 o que não estiver no disco e conferem se voltou igual.
 - Apagar no programa apaga no bucket. Com *Versioning* ligado, a AWS guarda a versão antiga: crie uma regra de ciclo de vida para expirar versões antigas.
-- Sem S3 ou sem internet, tudo continua no computador e é enviado depois. O botão **Situação** mostra.
+- Sem S3 ou sem internet, tudo continua no computador e é enviado depois. A tela **Situação** mostra.
 - **Cópia do histórico:** extrações, fichas e correções vão para `contas/<id>/historico/`, um arquivo por dia, refeito no máximo a cada hora e só se algo mudou. Ficam os dos últimos 30 dias. Só entram extrações feitas depois que a cópia passou a existir (ou todas, com `S3_ANTIGOS=1`). Uma extração apagada aqui ainda existe nas cópias antigas até elas vencerem; **Apagar dados** apaga as cópias.
 - A cópia não leva o texto das mensagens, as legendas nem a sessão do WhatsApp. Leva nome e número do contato e os dados das fichas.
 - **Histórico › Recuperar do S3** traz o que falta, sem trocar o que já está aqui. Em um computador novo: configure o S3, entre com a mesma conta e recupere.
 
 ## Dados
 
-`dados/contas/<id do usuário no Portal>/`: `conversas.db`, `arquivos/`, `indice.json` e `sessao/`. **Quem copiar `sessao/` entra no WhatsApp do número.** O botão **Apagar dados** tem duas opções: só o que foi extraído (os contatos ficam) ou tudo, com contatos e conversas; para desligar de vez, remova o aparelho no celular e apague a pasta.
+`dados/contas/<id do usuário no Portal>/`: `conversas.db`, `arquivos/`, `indice.json` e `sessao/`. **Quem copiar `sessao/` entra no WhatsApp do número.** O botão **Apagar dados**, na tela Situação, tem duas opções: só o que foi extraído (os contatos ficam) ou tudo, com contatos e conversas; para desligar de vez, remova o aparelho no celular e apague a pasta.
 
 Opções: `PORTA=3020 ./iniciar.sh`. Sem Docker, com Node 22.13 ou mais novo: `npm ci --ignore-scripts && npm start` (aceita também `DIAS`, `LEITURAS` e `PORTAL_API`).
 
