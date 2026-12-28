@@ -34,16 +34,17 @@ function rotular(itens) {
 }
 
 export class Extracao {
-  constructor({ conversas, armazem, baixar, lerDocumento, sinais, conta = '', fila = new Fila() }) {
-    Object.assign(this, { conversas, armazem, baixar, lerDocumento, sinais, conta, fila, emLeitura: new Map(), erroLeitura: null, itens: [], total: 0, feitos: 0, rodando: false, leitura: null, atual: null })
+  constructor({ conversas, armazem, baixar, lerDocumento, sinais, conta = '', fila = new Fila(), solta = false }) {
+    Object.assign(this, { conversas, armazem, baixar, lerDocumento, sinais, conta, fila, solta, emLeitura: new Map(), erroLeitura: null, itens: [], total: 0, feitos: 0, rodando: false, leitura: null, atual: null })
     this.historico = new Historico(conversas.db)
+    if (solta) return // a do atendimento automatico: nao mexe no que esta aberto na tela
     for (const id of this.historico.antigas(Date.now() - conversas.dias * 864e5)) this.apagar(id) // o mesmo prazo das conversas
     const ultima = Number(conversas.info('extracao'))
     if (ultima && this.historico.obter(ultima)) this.abrir(ultima)
   }
 
   #livre() { if (this.rodando || this.leitura) throw new Error('Espere a extração ou a leitura terminar.') }
-  #marcarAtual(id) { this.atual = id; this.conversas.gravarInfo('extracao', String(id ?? '')) }
+  #marcarAtual(id) { this.atual = id; if (!this.solta) this.conversas.gravarInfo('extracao', String(id ?? '')) }
 
   iniciar(pedido) {
     if (this.rodando) throw new Error('Já há uma extração em andamento.')
@@ -200,6 +201,25 @@ export class Extracao {
     } finally { this.leitura = null }
   }
 
+  // Atendimento automatico: junta o que chegou de um contato desde certa hora, na mesma extracao, e refaz a ficha.
+  // O que a equipe digitou ou confirmou fica; documento que ela apagou nao volta (vistos).
+  async juntar({ contato, desde, id, completar }) {
+    const e = (id && this.historico.obter(id)) || null, vistos = new Set(e?.vistos ?? [])
+    const achadas = this.conversas.sql('SELECT * FROM mensagens WHERE contato=? AND minha=0 AND quando>=? ORDER BY quando, rowid').all(contato, desde).filter(m => !vistos.has(m.id))
+    this.itens = (e?.itens ?? []).map(i => ({ ...i })); await this.#rodar(achadas); rotular(this.itens)
+    const meus = this.itens.filter(i => i.contato === contato), lidos = await this.#documentos(meus), fora = this.#ignorar(lidos.docs)
+    const montadas = this.#montar(contato, meus, lidos, separar(lidos.docs.filter(d => !fora.includes(d))))
+    // Le de novo do banco: a equipe pode ter mexido enquanto as fotos eram lidas.
+    const agora = e ? this.historico.obter(id) : null
+    if (e && !agora) throw new Error('A extração foi apagada enquanto eu lia.')
+    const antes = agora?.fichas ?? [], fichas = montadas.map(f => manter(antes, f)); if (fichas.length === 1) completar?.(fichas[0], meus.filter(i => i.tipo === 'mensagem').map(i => i.texto))
+    const nome = this.conversas.contatos().find(c => c.id === contato), dia = t => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
+    const novo = { quando: Date.now(), de: dia(desde), ate: dia(Date.now()), versao: 0, contatos: [{ id: contato, nome: nome?.nome || nome?.numero || 'Contato sem nome' }], ...agora, automatica: true, itens: this.itens.map(limpo), marcados: meus.map(i => i.id), fichas, ignorados: this.#fora(contato, fora), vistos: [...vistos, ...achadas.map(m => m.id)] }
+    novo.versao++; novo.ate = dia(Date.now())
+    if (agora) this.historico.gravar(id, novo); else id = this.historico.criar(novo)
+    return { id, fichas, itens: novo.itens }
+  }
+
   // Responde na hora e le por tras: a pessoa pode fechar a pagina enquanto espera a vez.
   async comecarLeitura(ids) {
     if (this.leitura) throw new Error('Já estou lendo os documentos.')
@@ -269,6 +289,7 @@ export class Extracao {
   }
 
   ficha(versao, indice) { const f = this.#entrada(versao).fichas[indice]; if (!f) throw new Error('Ficha não encontrada.'); return f }
+  fichasDe(contato) { return this.historico.obter(this.atual)?.fichas?.filter(f => f.contato === contato).length ?? 0 }
   enviada(versao, indice, r) { const e = this.#entrada(versao); e.fichas[indice].enviada = { quando: Date.now(), id: r.id, documentos: r.documentos }; this.historico.gravar(this.atual, e) }
 
   limpar() { Object.assign(this, { itens: [], total: 0, feitos: 0 }) }

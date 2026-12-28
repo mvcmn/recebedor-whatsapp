@@ -1,6 +1,6 @@
 # WhatsApp para o Portal (piloto)
 
-Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contatos e dias escolhidos, lê os dados e monta a ficha. A ficha do **motorista terceiro** vai para o Portal local, em Transportes › Documentos recebidos, e também dá para copiar ou baixar em planilha. O preenchimento de colaborador do RH continua no código, mas sem botão na tela. Nunca envia mensagem no WhatsApp.
+Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contatos e dias escolhidos, lê os dados e monta a ficha. A ficha do **motorista terceiro** vai para o Portal local, em Transportes › Documentos recebidos, e também dá para copiar ou baixar em planilha. O preenchimento de colaborador do RH continua no código, mas sem botão na tela. Só envia mensagem quando alguém clica em **Enviar pelo WhatsApp** ou liga o **Automático**.
 
 ## Antes de usar
 
@@ -24,6 +24,23 @@ Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contat
 - A tela só abre neste computador, a menos que `ENDERECO` esteja definido (servidor com HTTPS na frente).
 
 Quem já tinha a versão 0.1: o histórico só vem ao conectar. Clique em **Conectar de novo e trazer o histórico** e leia o QR.
+
+## Pedir ao motorista o que faltou
+
+- O botão **Pedir ao motorista**, na ficha, junta o que ficou vazio e o que não chegou, mede se a foto está borrada, escura ou pequena, e escreve a mensagem. Dá para mudar o texto. **Nada é enviado sem o clique.**
+- Só para quem já escreveu para este número. Limites: 20 segundos entre mensagens, 5 por contato e 100 por conta em 24 horas.
+- Quem escreve: Groq, depois Claude, depois um texto pronto. Sem chave nenhuma, vale o texto pronto. Chaves: `bash configurar-ia.sh` (ficam em `dados/ia.env`). O Claude é pago e para em 200 pedidos por dia (`CLAUDE_LIMITE_DIA`).
+- Para a IA vai só o nome do documento e do campo, o motivo e as 3 últimas mensagens escritas pelo motorista, sem números, placas, links e e-mails. Um nome escrito por ele na mensagem vai. Fotos e valores da ficha nunca vão.
+
+## Atendimento automático
+
+- Vem **desligado**. O botão **Automático** liga por conta, para todos que escreverem ou só para os contatos escolhidos.
+- Pergunta se a pessoa é motorista e quer se cadastrar. Se sim, pede os documentos; se não, avisa que é só para cadastro e chama a equipe. Quem já chega mandando documento, ou dizendo que quer se cadastrar, pula a pergunta.
+- Espera 45 segundos depois da última foto, lê tudo, pede o que faltou (até 3 vezes) e monta a ficha no Histórico. Nunca envia ao Portal.
+- O que o motorista digitar entra na ficha em amarelo, se passar na conferência (`src/digitado.js`).
+- Chama a equipe quando a pessoa pergunta outra coisa, depois de 3 pedidos, ou com documentos de mais de 3 pessoas. Sem IA disponível, qualquer texto que não seja um recado simples também vai para a equipe.
+- Para sozinho no contato por 24 horas quando alguém da equipe escreve na conversa. Limite de 12 mensagens por contato em 24 horas.
+- Áudio não é ouvido: pede para escrever.
 
 ## Quando o WhatsApp muda
 

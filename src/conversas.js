@@ -34,6 +34,9 @@ export class Conversas {
       CREATE TABLE IF NOT EXISTS mensagens(contato TEXT NOT NULL, id TEXT NOT NULL, minha INT NOT NULL, quando INT NOT NULL,
         tipo TEXT NOT NULL, texto TEXT, nome TEXT, tamanho INT, bruto BLOB, PRIMARY KEY(contato, id));
       CREATE INDEX IF NOT EXISTS i_quando ON mensagens(contato, quando);
+      CREATE TABLE IF NOT EXISTS envios(id INTEGER PRIMARY KEY AUTOINCREMENT, contato TEXT NOT NULL, quando INT NOT NULL);
+      CREATE TABLE IF NOT EXISTS auto(contato TEXT PRIMARY KEY, desde INT, estado TEXT, tentativas INT, faltava INT, extracao INT, vence INT, motivo TEXT, audio INT, erros INT, visto INT, atualizado INT);
+      CREATE TABLE IF NOT EXISTS auto_lista(contato TEXT PRIMARY KEY, responder INT NOT NULL);
       CREATE TABLE IF NOT EXISTS info(chave TEXT PRIMARY KEY, valor TEXT);`)
     this.q = {}
   }
@@ -112,6 +115,8 @@ export class Conversas {
   ehMinha(id) { return id === normalizarNumero(this.info('conta')) }
   numeroDe(id) { return this.ehMinha(id) ? '' : this.sql('SELECT numero FROM contatos WHERE id=?').get(id)?.numero ?? '' }
 
+  jidDe(id) { const n = this.sql('SELECT numero FROM contatos WHERE id=?').get(id)?.numero; return n ? `${n}@s.whatsapp.net` : id.startsWith('lid:') ? `${id.slice(4)}@lid` : `${id}@s.whatsapp.net` }
+
   resumo() { return this.sql('SELECT (SELECT COUNT(*) FROM contatos) contatos, (SELECT COUNT(*) FROM mensagens) mensagens, (SELECT MIN(quando) FROM mensagens) desde').get() }
 
   buscar({ contatos, de, ate, tipos, minhas = false }) {
@@ -126,7 +131,8 @@ export class Conversas {
 
   original(m) { return proto.WebMessageInfo.decode(m.bruto) }
 
-  compactar() { this.db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE);') } // tira do disco o que foi apagado
+  // O VACUUM pode renumerar as linhas: marca de novo ate onde o atendimento automatico ja viu.
+  compactar() { this.db.exec('VACUUM; PRAGMA wal_checkpoint(TRUNCATE); UPDATE auto SET visto=COALESCE((SELECT MAX(rowid) FROM mensagens m WHERE m.contato=auto.contato),0);') } // tira do disco o que foi apagado
   fechar() { this.db.close() }
-  apagarTudo() { this.db.exec(`DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM info WHERE chave NOT IN ('copiaDesde','copia'); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`) }
+  apagarTudo() { this.db.exec(`DELETE FROM mensagens; DELETE FROM contatos; DELETE FROM lids; DELETE FROM envios; DELETE FROM auto; DELETE FROM auto_lista; DELETE FROM info WHERE chave NOT IN ('copiaDesde','copia'); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);`) }
 }

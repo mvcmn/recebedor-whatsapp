@@ -1,5 +1,6 @@
-// Ligacao com o WhatsApp pelo Baileys (nao oficial). So escuta: este projeto nao manda mensagem em lugar nenhum.
-import makeWASocket, { Browsers, proto, DisconnectReason, downloadMediaMessage, useMultiFileAuthState } from 'baileys'
+// Ligacao com o WhatsApp pelo Baileys (nao oficial). So manda mensagem por enviar(), chamado so em envio.js.
+import makeWASocket, { Browsers, proto, DisconnectReason, downloadMediaMessage, normalizeMessageContent, useMultiFileAuthState } from 'baileys'
+import { conteudoDe } from './conversas.js'
 import { mkdirSync, rmSync } from 'node:fs'
 import pino from 'pino'
 
@@ -11,7 +12,7 @@ const PARADAS = {
 }
 
 // Liga os avisos da biblioteca ao banco. Separado para poder ser testado sem WhatsApp.
-export function escutar(ev, { conversas, estado, avisar, sinais }) {
+export function escutar(ev, { conversas, estado, avisar, sinais, aoChegar }) {
   const seguro = f => d => { try { conversas.emLote(() => f(d)) } catch (e) { avisar(`Falha ao guardar conversas: ${e.message}`) } }
   ev.on('messaging-history.set', seguro(({ contacts = [], messages = [], lidPnMappings = [], progress }) => {
     for (const m of lidPnMappings) conversas.ligarLid(m.lid, m.pn)
@@ -23,15 +24,22 @@ export function escutar(ev, { conversas, estado, avisar, sinais }) {
   ev.on('contacts.upsert', seguro(cs => cs.forEach(c => conversas.receberContato(c))))
   ev.on('contacts.update', seguro(cs => cs.forEach(c => c.id && conversas.receberContato(c))))
   ev.on('lid-mapping.update', seguro(m => conversas.ligarLid(m.lid, m.pn)))
+  let novas = []
   ev.on('messages.upsert', seguro(({ messages, type }) => messages.forEach(m => {
     // Mensagem que chegou mas nao abriu: sinal de que o WhatsApp mudou ou de que a sessao estragou.
     if (m.message) { if (type === 'notify') sinais?.mensagem(m.key?.id, true) } else if (m.messageStubType === proto.WebMessageInfo.StubType.CIPHERTEXT) sinais?.mensagem(m.key?.id, false)
     conversas.receberMensagem(m)
+    if (type === 'notify' || m.key?.fromMe) novas.push(m)
   })))
+  // Depois de guardar: avisa o atendimento automatico. Falha dele nao atrapalha o recebimento.
+  ev.on('messages.upsert', () => { const l = novas; novas = []; if (aoChegar) for (const m of l) try {
+    const c = m.message && normalizeMessageContent(m.message), tipo = c?.audioMessage ? 'audio' : conteudoDe(m.message)?.tipo
+    if (tipo) aoChegar({ contato: conversas.idDe(m.key.remoteJid, m.key.remoteJidAlt), id: m.key.id, minha: !!m.key.fromMe, tipo, quando: Number(m.messageTimestamp ?? 0) * 1000 })
+  } catch (e) { avisar(`Atendimento automático: ${e.message}`) } })
   ev.on('messages.update', seguro(us => us.forEach(u => u.update?.message === null && conversas.apagarMensagem(u.key))))
 }
 
-export function criarWhatsapp({ pastaSessao, conversas, estado, avisar, sinais, versoes, temAlguem = () => true, criarSocket = makeWASocket, esperas = { versao: 30 * 60_000, teste: 60 * 60_000 } }) {
+export function criarWhatsapp({ pastaSessao, conversas, estado, avisar, sinais, versoes, aoChegar, temAlguem = () => true, criarSocket = makeWASocket, esperas = { versao: 30 * 60_000, teste: 60 * 60_000 } }) {
   const logger = pino({ level: 'silent' }) // o log da biblioteca traz conteudo de mensagem
   let falhas = 0, sock = null, parado = false, espera = null, recusas = 0, falhouTeste = 0
   const RECUSADA = 'O WhatsApp recusou a versão deste programa. Ele deve ter sido atualizado. Continuo tentando a cada 30 minutos, mas pode ser preciso atualizar a biblioteca.'
@@ -48,7 +56,7 @@ export function criarWhatsapp({ pastaSessao, conversas, estado, avisar, sinais, 
     })
     const repetir = () => { espera = setTimeout(() => conectar().catch(e => { avisar(`Falha ao conectar: ${e.message}`); repetir() }), Math.min(60000, 2000 * 2 ** falhas++)) }
     sock.ev.on('creds.update', () => parado || Promise.resolve(saveCreds()).catch(e => avisar(`Falha ao guardar a sessão: ${e.message}`)))
-    escutar(sock.ev, { conversas, estado, avisar, sinais })
+    escutar(sock.ev, { conversas, estado, avisar, sinais, aoChegar })
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
       if (parado) return
       if (connection && estado.fase !== (connection === 'open' ? 'CONECTADO' : 'DESCONECTADO')) sinais?.fase()
@@ -108,6 +116,13 @@ export function criarWhatsapp({ pastaSessao, conversas, estado, avisar, sinais, 
   return {
     conectar, testar,
     parar: async () => { parado = true; clearTimeout(espera); clearInterval(vigia); try { await sock?.end() } catch {} await new Promise(r => setTimeout(r, 300)) }, // deixa terminar o que ja estava gravando
+    enviar: async (jid, texto, messageId) => {
+      if (estado.fase !== 'CONECTADO') throw new Error('O WhatsApp não está conectado.')
+      let t; const s = sock
+      // Passou do prazo: pode ter ido. Quem chamou nao deve tentar de novo sozinho.
+      const demorou = new Promise((_, r) => { t = setTimeout(() => r(Object.assign(new Error('O WhatsApp não confirmou o envio. Veja no celular se a mensagem foi antes de tentar de novo.'), { talvez: true })), esperas.envio ?? 20_000) })
+      try { await Promise.race([Promise.resolve(s.sendMessage(jid, { text: texto }, messageId ? { messageId } : {})).catch(e => { throw new Error(`Não consegui enviar: ${e.message}`) }), demorou]) } finally { clearTimeout(t) }
+    },
     baixar: msg => {
       if (estado.fase !== 'CONECTADO') throw new Error('o WhatsApp não está conectado')
       // Arquivo antigo pode ter saido do servidor: nesse caso a biblioteca pede ao celular para subir de novo.

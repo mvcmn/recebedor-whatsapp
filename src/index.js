@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 process.env.TZ ??= 'America/Sao_Paulo'
 process.umask(0o077)
 try { setPriority(10) } catch {} // ler foto pesa: os outros programas do computador passam na frente
-const [{ EntradaTeste, lerContasTeste }, { lerConfiguracao }, { Versoes }, { Contas }, { Portal }, { criarPainel }, { criarWhatsapp }, { lerDocumento }] = await Promise.all(
-  ['acesso', 'nuvem', 'saude', 'contas', 'portal', 'painel', 'whatsapp', 'leitor'].map(m => import(`./${m}.js`)))
+const [{ Assistente, lerConfiguracaoIa }, { EntradaTeste, lerContasTeste }, { lerConfiguracao }, { Versoes }, { Contas }, { Portal }, { criarPainel }, { criarWhatsapp }, { lerDocumento }] = await Promise.all(
+  ['ia', 'acesso', 'nuvem', 'saude', 'contas', 'portal', 'painel', 'whatsapp', 'leitor'].map(m => import(`./${m}.js`)))
 
 // ENDERECO (so o dominio) abre a tela para fora do computador. Exige contas proprias: o Portal local nao existe no servidor.
 const endereco = process.env.ENDERECO?.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '').toLowerCase() || null
@@ -27,7 +27,9 @@ try {
   nuvem = lerConfiguracao(join(pasta, 's3.env'), process.env)
   if (nuvem) nuvem.testar().then(() => avisar(`S3 funcionando: ${nuvem.bucket}`), e => avisar(`S3 com problema: ${e.message}. Os documentos continuam no computador.`))
 } catch (e) { avisar(e.message) }
-const contas = new Contas(pasta, { versoes, nuvem, criarWhatsapp, lerDocumento, criarPortal: () => contasTeste ? new EntradaTeste(contasTeste) : new Portal(), dias: Number(process.env.DIAS ?? 180), vagas, avisar, ligar: !process.env.SEM_WHATSAPP })
+const assistente = new Assistente(lerConfiguracaoIa(join(pasta, 'ia.env'), process.env), { avisar })
+if (assistente.lista.length) avisar(`Assistente de mensagens: ${assistente.lista.map(x => x.nome).join(', depois ')}`)
+const contas = new Contas(pasta, { versoes, nuvem, assistente, criarWhatsapp, lerDocumento, criarPortal: () => contasTeste ? new EntradaTeste(contasTeste) : new Portal(), dias: Number(process.env.DIAS ?? 180), vagas, avisar, ligar: !process.env.SEM_WHATSAPP })
 criarPainel({ contas, porta, endereco, teste: !!contasTeste })
   .on('error', e => { console.error(`Não consegui abrir a porta ${porta}: ${e.message}`); process.exit(1) })
   .listen(porta, endereco ? '0.0.0.0' : '127.0.0.1', () => { avisar(`Painel em ${endereco ? `https://${endereco}` : `http://127.0.0.1:${porta}`}${contasTeste ? ' (teste, sem o Portal)' : ''}`); contas.retomar(); if (!process.env.SEM_WHATSAPP) versoes.vigiar() })

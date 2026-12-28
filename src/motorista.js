@@ -271,7 +271,10 @@ export function lerCampos(tipo, leituras) {
 function fundir(lista) {
   if (lista.length < 2) return lista[0]
   const m = { tipo: lista[0].tipo, r: {}, duvida: new Set(), origem: lista[0].origem, de: {}, dica: lista.map(a => a.dica).join(' ') }
-  for (const a of lista) for (const [k, x] of Object.entries(a.r)) if (m.r[k] == null) { m.r[k] = x; m.de[k] = a.origem; if (a.duvida.has(k)) m.duvida.add(k) }
+  for (const a of lista) for (const [k, x] of Object.entries(a.r)) {
+    // Outra foto do mesmo documento: igual tira a duvida; diferente e sem duvida vale mais.
+    if (m.r[k] == null || (x != null && m.duvida.has(k) && !a.duvida.has(k) && m.r[k] !== x)) { m.r[k] = x; m.de[k] = a.origem; m.duvida.delete(k); if (a.duvida.has(k)) m.duvida.add(k) } else if (m.r[k] === x && m.de[k] !== a.origem) m.duvida.delete(k)
+  }
   return m
 }
 
@@ -312,7 +315,7 @@ export function montarMotorista({ docs, mensagens = [], numero = '' }) {
   const v = (...pares) => { for (const [a, k] of pares) if (a?.r[k]) return { valor: a.r[k], origem: a.de?.[k] ?? a.origem, ...(a.duvida.has(k) && { conferir: true }) }; return { valor: '' } }
   const fixo = (valor, origem) => ({ valor: valor ?? '', origem: valor ? origem : undefined, ...(valor && incertos.has(origem) && { conferir: true }) })
   const casa = fundir(de('RESIDENCIA').sort((a, b) => Object.keys(b.r).length - Object.keys(a.r).length).slice(0, 1)), pis = de('PIS').find(a => a.r.pis), rg = de('RG')[0], vpo = de('VPO')[0]
-  const veiculos = [...new Map(de('CRLV').map((a, i) => [a.r.placa ?? a.r.renavam ?? i, a])).values()].sort((a, b) => !!a.r.carreta - !!b.r.carreta)
+  const veiculos = [...Map.groupBy(de('CRLV'), (a, i) => a.r.placa ?? a.r.renavam ?? i).values()].map(fundir).sort((a, b) => !!a.r.carreta - !!b.r.carreta)
   const cavalo = veiculos.find(x => !x.r.carreta), carreta = veiculos.find(x => x.r.carreta)
 
   // ANTT: frente e verso separados se completam; duas ANTTs de donos diferentes sao uma do cavalo e outra da carreta.

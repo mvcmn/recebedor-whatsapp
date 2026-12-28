@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs'
 import QRCode from 'qrcode'
 import { gerarXlsx } from './planilha.js'
 import { Freio } from './acesso.js'
+import { oQueFalta } from './pedido.js'
+import { problemaDaFoto } from './foto.js'
 import { CAMPOS, OBRIGATORIOS } from './campos.js'
 
 const HTML = readFileSync(new URL('./painel.html', import.meta.url))
@@ -33,6 +35,24 @@ export function criarPainel({ contas, porta, endereco = null, teste = false }) {
       extracao.enviada(c.versao, c.indice, r)
       return r
     },
+    // Escreve o pedido ao motorista. Nao envia nada.
+    '/motorista/mensagem': async (c, { conversas, armazem, extracao, envio }) => {
+      const f = extracao.ficha(c.versao, c.indice), motivos = new Map()
+      for (const d of f.documentos) {
+        const a = armazem.obter(d.arquivo); if (!a || motivos.has(d.arquivo) || !/^(jpg|png)$/.test(a.ext)) continue
+        motivos.set(d.arquivo, await armazem.conteudo(a).then(problemaDaFoto).catch(() => null))
+      }
+      const falta = oQueFalta(f, motivos), quem = conversas.contatos().find(x => x.id === f.contato), para = { nome: quem?.nome ?? '', numero: quem?.numero ?? '' }
+      if (!falta.pedidos.length && !falta.naoVieram.length) return { nada: true, para }
+      const r = await contas.assistente.escrever(falta, conversas.ehMinha(f.contato) ? [] : envio.recentes(f.contato))
+      // Mesmo contato com varias pessoas: diz de quem sao. O nome entra aqui, nunca vai para a IA.
+      if (extracao.fichasDe(f.contato) > 1) r.texto = `Sobre os documentos de ${f.titulo}:\n${r.texto}`
+      return { ...r, para, ...envio.situacao(f.contato) }
+    },
+    // O destino vem da ficha, nunca da tela.
+    '/motorista/enviar': async (c, { extracao, envio }) => envio.mandar(extracao.ficha(c.versao, c.indice).contato, c.texto),
+    '/auto/config': (c, { robo }) => { robo.configurar(c); return robo.situacao() },
+    '/auto/contato': (c, { robo }) => { for (const x of [c.contato ?? []].flat().slice(0, 500)) robo.acao(String(x), c.acao); return robo.situacao() },
     '/testar': async (_, { whatsapp }) => ({ ok: await whatsapp.testar() }),
     '/reconectar': async (_, { whatsapp }) => { await whatsapp.reconectar(); return {} },
     '/assumir': async (_, ctx) => { await contas.assumirAntiga(ctx); return {} },
@@ -69,12 +89,13 @@ export function criarPainel({ contas, porta, endereco = null, teste = false }) {
           return json({
             fase: estado.fase, erro: estado.erro, conta: estado.conta, progresso: estado.historico ?? null, aviso: estado.avisos.at(-1)?.texto ?? '',
             qr: estado.qr ? await QRCode.toDataURL(estado.qr, { width: 280, margin: 2 }) : null, ...conversas.resumo(),
-            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, teste, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao()), atual: extracao.atual
+            temHistorico: !!conversas.info('historico'), portal: s.portal.usuario, teste, antiga: contas.temAntiga() && estado.fase !== 'CONECTADO' && !conversas.resumo().contatos, extracao: { rodando: extracao.rodando, total: extracao.total, feitos: extracao.feitos }, leitura: contas.andamento(s.ctx), erroLeitura: extracao.erroLeitura, adiantados: extracao.leitura ? null : extracao.adiantados(), saude: s.ctx.sinais.resumo(estado, contas.versoes, Date.now(), armazem.situacao(), contas.assistente.situacao()), atual: extracao.atual, auto: s.ctx.robo.resumo()
           })
         }
         if (pathname === '/contatos') return json(conversas.contatos())
         if (pathname === '/itens') return json(extracao.itens.map(({ lido, ...i }) => i))
         if (pathname === '/historico') return json(extracao.historico.listar())
+        if (pathname === '/auto') return json(s.ctx.robo.situacao())
         if (pathname === '/copia') return json(s.ctx.copia.situacao())
         if (pathname === '/campos') return json({ campos: CAMPOS, obrigatorios: OBRIGATORIOS })
         const d = armazem.obter(pathname.match(/^\/arquivo\/([0-9a-f-]{36})$/)?.[1])

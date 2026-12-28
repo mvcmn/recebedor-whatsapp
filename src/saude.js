@@ -54,7 +54,7 @@ export class Sinais {
   download(ok, quando, agora = Date.now()) { if (ok || agora - quando < 7 * DIA) this.downloads = [...this.downloads, ok].slice(-5) }
   teste(ok) { this.ultimoTeste = Date.now(); this.testeOk = ok }
 
-  resumo(estado, versoes, agora = Date.now(), nuvem = null) {
+  resumo(estado, versoes, agora = Date.now(), ...outros) {
     this.#limpar(agora)
     const min = Math.floor((agora - this.mudouEm) / 60000), itens = [], por = (nome, nivel, texto) => itens.push({ nome, nivel, texto })
     if (estado.fase === 'CONECTADO') this.testeOk === false ? por('Conexão', 'atencao', 'Conectado, mas o WhatsApp não respondeu ao último teste. Estou tentando de novo.') : por('Conexão', 'ok', 'Conectado e respondendo.')
@@ -66,7 +66,7 @@ export class Sinais {
     const falhas = this.downloads.slice(-3)
     por('Arquivos', falhas.length === 3 && falhas.every(x => !x) ? 'atencao' : 'ok', falhas.length === 3 && falhas.every(x => !x) ? 'Os três últimos arquivos recentes não baixaram. O WhatsApp pode ter mudado.' : this.downloads.length ? 'Os arquivos estão baixando.' : 'Nenhum arquivo baixado ainda.')
     if (versoes) por('Versão', versoes.nova ? 'aviso' : 'ok', versoes.nova ? `Há versão nova da biblioteca (${versoes.nova}; em uso: ${versoes.instalada}). Peça para testar e atualizar.` : versoes.conferidaEm ? `Biblioteca em dia (${versoes.instalada}).` : `Em uso: ${versoes.instalada}. Ainda não consegui conferir se há outra.`)
-    if (nuvem) itens.push(nuvem)
+    itens.push(...outros.filter(Boolean))
     const nivel = ['parado', 'atencao', 'aviso', 'ok'].find(n => itens.some(i => i.nivel === n))
     return { nivel, itens, ultimaMensagem: this.ultimaMensagem, ultimoTeste: this.ultimoTeste }
   }

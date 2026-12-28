@@ -5,8 +5,11 @@ import { join } from 'node:path'
 import { Copia } from './copia.js'
 import { Conversas } from './conversas.js'
 import { Armazem } from './armazem.js'
+import { Assistente } from './ia.js'
+import { Envio } from './envio.js'
 import { Extracao } from './extracao.js'
 import { Fila } from './fila.js'
+import { Robo } from './robo.js'
 import { Sinais } from './saude.js'
 
 const ANTIGOS = ['sessao', 'conversas.db', 'conversas.db-wal', 'conversas.db-shm', 'arquivos', 'indice.json']
@@ -14,8 +17,8 @@ const CONFERIR_A_CADA = 60_000 // pergunta ao Portal se a conta ainda e admin
 const SEM_USO = 8 * 3600_000 // o mesmo prazo da sessao do Portal
 
 export class Contas {
-  constructor(pasta, { criarWhatsapp, lerDocumento, criarPortal, versoes = null, nuvem = null, dias = 180, vagas = 1, avisar = () => {}, ligar = true }) {
-    Object.assign(this, { pasta, criarWhatsapp, lerDocumento, criarPortal, versoes, nuvem, dias, avisar, ligar, abertas: new Map(), sessoes: new Map(), fila: new Fila(vagas) })
+  constructor(pasta, { criarWhatsapp, lerDocumento, criarPortal, versoes = null, nuvem = null, assistente = new Assistente(), tempos = null, dias = 180, vagas = 1, avisar = () => {}, ligar = true }) {
+    Object.assign(this, { pasta, criarWhatsapp, lerDocumento, criarPortal, versoes, nuvem, assistente, tempos, dias, avisar, ligar, abertas: new Map(), sessoes: new Map(), fila: new Fila(vagas) })
     this.raiz = join(pasta, 'contas')
     mkdirSync(this.raiz, { recursive: true, mode: 0o700 })
   }
@@ -34,8 +37,11 @@ export class Contas {
     const conversas = new Conversas(pasta, { dias: this.dias }), armazem = new Armazem(pasta, { nuvem: this.nuvem, conta: chave, avisar })
     const sinais = new Sinais()
     const ctx = { sinais, id: chave, estado, conversas, armazem, vistoEm: Date.now() }
-    ctx.whatsapp = this.criarWhatsapp({ pastaSessao: join(pasta, 'sessao'), conversas, estado, avisar, sinais, versoes: this.versoes, temAlguem: () => Date.now() - ctx.vistoEm < 60_000 })
+    ctx.whatsapp = this.criarWhatsapp({ pastaSessao: join(pasta, 'sessao'), conversas, estado, avisar, sinais, versoes: this.versoes, aoChegar: m => ctx.robo.chegou(m), temAlguem: () => Date.now() - ctx.vistoEm < 60_000 })
+    ctx.envio = new Envio({ conversas, whatsapp: ctx.whatsapp })
     ctx.extracao = new Extracao({ conversas, armazem, baixar: ctx.whatsapp.baixar, sinais, conta: chave, lerDocumento: this.lerDocumento, fila: this.fila })
+    const extrair = { conversas, armazem, baixar: ctx.whatsapp.baixar, sinais, conta: chave, lerDocumento: this.lerDocumento, fila: this.fila }
+    ctx.robo = new Robo({ conversas, armazem, envio: ctx.envio, estado, assistente: this.assistente, extracao: ctx.extracao, criarExtracao: () => new Extracao({ ...extrair, solta: true }), avisar, ...(this.tempos && { tempos: this.tempos }) })
     ctx.copia = new Copia({ conta: chave, conversas, historico: ctx.extracao.historico, armazem, nuvem: this.nuvem, avisar })
     this.abertas.set(chave, ctx)
     ctx.copia.fazer()
@@ -107,7 +113,7 @@ export class Contas {
     if (ctx.estado.fase === 'CONECTADO' || ctx.conversas.resumo().contatos) throw new Error('Esta conta já tem um WhatsApp conectado.')
     await ctx.whatsapp.parar()
     await ctx.armazem.sincronizar(); await ctx.copia.fazendo
-    ctx.conversas.fechar()
+    ctx.robo.parar(); ctx.conversas.fechar()
     this.abertas.delete(ctx.id)
     const destino = this.#pastaDe(ctx.id)
     rmSync(destino, { recursive: true, force: true }) // so tinha um QR nunca lido
