@@ -2,6 +2,8 @@
 
 Lista os contatos do WhatsApp, extrai mensagens, imagens e documentos dos contatos e dias escolhidos, lê os dados e monta a ficha. A ficha do **motorista terceiro** vai para o Portal local, em Transportes › Documentos recebidos, e também dá para copiar ou baixar em planilha. O preenchimento de colaborador do RH continua no código, mas sem botão na tela. Só envia mensagem quando alguém clica em **Enviar pelo WhatsApp** ou liga o **Automático**.
 
+Como os arquivos são organizados e onde mexer: [ARQUITETURA.md](ARQUITETURA.md).
+
 ## Antes de usar
 
 - A ligação é **não oficial** (biblioteca [Baileys](https://github.com/WhiskeySockets/Baileys)) e contraria os termos do WhatsApp. O número pode ser bloqueado: use um chip só para isso.
@@ -41,12 +43,12 @@ Quem já tinha a versão 0.1: o histórico só vem ao conectar. Clique em **Cone
 ## Atendimento automático
 
 - Vem **desligado**. A tela **Automático**, no menu lateral, liga por conta, para todos que escreverem ou só para os contatos escolhidos.
-- **A IA conversa e a ferramenta confere** (`src/conversador.js`). A IA recebe as últimas 20 mensagens, o que falta e o que já foi preenchido (só os nomes dos campos), e devolve o que entendeu e a resposta. Um dado só entra se a pessoa escreveu mesmo aquilo e se passa na conferência do campo. Resposta com promessa, link, número comprido ou etiqueta não sai.
+- **A IA conversa e a ferramenta confere** (`src/atendimento/conversador.js`). A IA recebe as últimas 20 mensagens, o que falta e o que já foi preenchido (só os nomes dos campos), e devolve o que entendeu e a resposta. Um dado só entra se a pessoa escreveu mesmo aquilo e se passa na conferência do campo. Resposta com promessa, link, número comprido ou etiqueta não sai.
 - **Segunda chance:** se a resposta da IA sai com defeito (promessa, número que não confere, mensagem repetida, documento e dado juntos), ela recebe o motivo e corrige uma vez. Isso gasta um segundo pedido. Só depois valem as regras e o texto pronto.
 - **Alertas:** documentos de pessoas diferentes, CNH vencida e ANTT de outro dono vão para a IA sem nome nem número, para ela perguntar.
 - **Ensinar a IA sobre a JBG** (tela Automático, até 2.500 letras): texto da equipe que vai inteiro para a IA. Telefone, link e valor só saem na resposta se estiverem nele.
 - **O que vai para fora:** o texto da conversa, inclusive nomes e endereços escritos nela. Números de 5 dígitos ou mais, datas, placas, chassi, links e e-mails viram etiquetas (`«1»`). Fotos, PDFs e valores da ficha nunca vão. Ordem: Groq, depois Claude (até 1.000 mensagens por dia, `CLAUDE_LIMITE_CONVERSA`).
-- **Sem IA** (sem chave, sem cota ou resposta ruim), valem as regras e os textos prontos (`src/robo.js`, `src/pergunta.js`).
+- **Sem IA** (sem chave, sem cota ou resposta ruim), valem as regras e os textos prontos (`src/atendimento/robo.js`, `src/atendimento/pergunta.js`).
 - Correção: muda o que a pessoa digitou ou o que foi lido com menos certeza. Dado lido com certeza, ou confirmado pela equipe, não muda: vira aviso na ficha.
 - Espera 45 segundos depois da última foto e lê tudo. Até 4 conversas ao mesmo tempo; a leitura das fotos entra em fila. Para em 3 pedidos de documento sem resposta e com documentos de mais de 3 pessoas. Nunca envia ao Portal.
 - Pergunta fora do cadastro (frete, valor, prazo) aparece na lista como **Pergunta para a equipe**, e a conversa continua. Se a pessoa pede para falar com alguém, o assistente para.

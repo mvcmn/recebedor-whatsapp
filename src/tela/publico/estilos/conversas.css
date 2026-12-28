@@ -1,0 +1,244 @@
+#autoSaber {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid #cfd4dc;
+  border-radius: 9px;
+}
+#autoSaber summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#autoSaber p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+#autoSaber textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  padding: 9px;
+  border: 1px solid #cfd4dc;
+  border-radius: 9px;
+  margin-bottom: 8px;
+  background: #fff;
+  color: inherit;
+}
+#autoIa select {
+  font: inherit;
+  font-size: 14px;
+  padding: 6px 8px;
+  border: 1px solid #cfd4dc;
+  border-radius: 9px;
+  background: #fff;
+  color: inherit;
+}
+.conv {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  border: 1px solid var(--b);
+  border-radius: 12px;
+  height: max(420px, calc(100vh - 150px));
+  margin-top: 12px;
+  overflow: hidden;
+}
+main:has(#sConv:not([hidden])) {
+  max-width: 1300px;
+}
+.convLista {
+  border-right: 1px solid var(--b);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.convLista input {
+  margin: 10px;
+  width: auto !important;
+}
+#convLista {
+  overflow: auto;
+  flex: 1;
+}
+#convLista button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 8px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #f0f1f3;
+  border-radius: 0;
+  padding: 10px 12px;
+}
+#convLista button[aria-current='true'] {
+  background: #fdf0ef;
+}
+#convLista button > * {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#convLista .n {
+  background: var(--v);
+  color: #fff;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 7px;
+  justify-self: end;
+}
+.convChat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.convTopo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--b);
+  flex-wrap: wrap;
+}
+.convTopo > div:nth-child(2) {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#convAcoes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#convAcoes button {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+#convVolta {
+  display: none;
+}
+#convMsgs {
+  flex: 1;
+  overflow: auto;
+  padding: 14px;
+  background: #f5f7fa;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.msg {
+  max-width: min(78%, 560px);
+  background: #fff;
+  border: 1px solid var(--b);
+  border-radius: 12px;
+  padding: 7px 11px;
+  align-self: flex-start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg.eu {
+  align-self: flex-end;
+  background: #fdecea;
+  border-color: #f3cdc9;
+}
+.msg small {
+  display: block;
+  text-align: right;
+  color: var(--c);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.msg img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.msg audio {
+  display: block;
+  width: 260px;
+  max-width: 100%;
+}
+.dia {
+  align-self: center;
+  font-size: 12px;
+  color: var(--c);
+  background: #e9ecf0;
+  border-radius: 99px;
+  padding: 2px 12px;
+  margin: 6px 0;
+}
+#convForm {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--b);
+  align-items: flex-end;
+}
+#convForm textarea {
+  flex: 1;
+  font: inherit;
+  padding: 9px 11px;
+  border: 1px solid #cfd4dc;
+  border-radius: 9px;
+  resize: none;
+  max-height: 140px;
+  color: inherit;
+  background: #fff;
+  min-width: 0;
+}
+.convVazio {
+  align-self: center;
+  justify-self: center;
+}
+@media (max-width: 760px) {
+  .conv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .conv.aberta .convLista,
+  .conv:not(.aberta) .convChat,
+  .convVazio {
+    display: none !important;
+  }
+  .convLista {
+    border: 0;
+  }
+  #convVolta {
+    display: inline-block;
+  }
+}
+.pedido {
+  border: 1px solid var(--b);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  background: #fafbfc;
+}
+.pedido textarea {
+  font: inherit;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cfd4dc;
+  border-radius: 9px;
+  margin: 8px 0;
+  resize: vertical;
+  color: inherit;
+  background: #fff;
+}
+#qr img {
+  display: block;
+  margin: 10px 0;
+  max-width: 100%;
+}
+.entrar {
+  display: grid;
+  gap: 10px;
+  max-width: 340px;
+  margin: 12px 0;
+}
+progress {
+  width: 100%;
+  accent-color: var(--v);
+}

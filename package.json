@@ -1,9 +1,9 @@
 {
   "name": "recebedor-whatsapp",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
-  "description": "Piloto: escolhe contatos e periodo no WhatsApp (nao oficial), extrai e manda para rascunho no Portal local. Nunca envia mensagem.",
+  "description": "Recebe documentos de motoristas pelo WhatsApp (nao oficial), le, monta a ficha e envia ao Portal JBG.",
   "engines": {
     "node": ">=22.13"
   },

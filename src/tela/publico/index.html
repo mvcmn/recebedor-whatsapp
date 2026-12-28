@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WhatsApp para o Portal</title>
+    <link rel="stylesheet" href="/estilos/base.css" />
+    <link rel="stylesheet" href="/estilos/menu.css" />
+    <link rel="stylesheet" href="/estilos/extrair.css" />
+    <link rel="stylesheet" href="/estilos/componentes.css" />
+    <link rel="stylesheet" href="/estilos/ficha.css" />
+    <link rel="stylesheet" href="/estilos/conversas.css" />
+  </head>
+  <body>
+    <div id="faixa" hidden>
+      <button id="abreMenu" aria-label="Abrir o menu" aria-expanded="false" aria-controls="menu"></button
+      ><b id="faixaTitulo"></b><span class="bola" id="faixaBola"></span>
+    </div>
+    <div id="fundo" hidden></div>
+    <nav id="menu" aria-label="Menu" hidden>
+      <div class="marca"><b>WhatsApp para o Portal</b><button id="encolher"></button></div>
+      <div class="ligacao"><span id="fase">…</span><span class="c" id="conta"></span></div>
+      <button id="verExtrair" data-tela="extrair"></button><button id="verConv" data-tela="conversas"></button
+      ><button id="verAuto" data-tela="automatico"></button><button id="verHist" data-tela="historico"></button
+      ><button id="verSaude" data-tela="situacao"></button>
+      <div class="pe"><span class="c" id="usuario"></span><button id="sair"></button></div>
+    </nav>
+    <section id="porta" hidden style="max-width: 420px; margin: 40px auto">
+      <h2>Entre com a sua conta do Portal</h2>
+      <p class="c">
+        Cada administrador tem o próprio WhatsApp aqui. Os contatos e documentos de um não aparecem para o outro.
+      </p>
+      <form class="entrar" id="login">
+        <input
+          name="email"
+          type="email"
+          placeholder="E-mail do Portal"
+          aria-label="E-mail do Portal"
+          autocomplete="username"
+          required
+        /><input
+          name="senha"
+          type="password"
+          placeholder="Senha"
+          aria-label="Senha"
+          autocomplete="current-password"
+          required
+        /><button class="p">Entrar</button>
+        <p class="erro" role="alert"></p>
+      </form>
+    </section>
+    <main hidden>
+      <div class="aviso" id="antiga" hidden>
+        <p>
+          <b>Já existe um WhatsApp conectado neste computador, de antes de haver uma conexão por conta.</b> Se foi você
+          que conectou, pode continuar com ele sem ler o QR de novo.
+        </p>
+        <button class="p">É meu, usar nesta conta</button>
+      </div>
+      <section id="qr" hidden>
+        <h2>Conectar o WhatsApp</h2>
+        <img alt="Código QR para conectar o WhatsApp" />
+        <p class="c">No celular: WhatsApp › Aparelhos conectados › Conectar um aparelho.</p>
+      </section>
+      <section id="saude" hidden>
+        <div class="topo">
+          <h2 data-ic="saude">Situação do WhatsApp</h2>
+          <button id="testar" class="mini" data-ic="girar">Testar agora</button>
+        </div>
+        <div id="checagens"></div>
+        <p class="c" id="quandoTeste" style="margin: 8px 0 0"></p>
+      </section>
+      <section id="cuidar" hidden>
+        <h2 data-ic="girar">Conexão e dados</h2>
+        <div class="linha" id="linhaRecon">
+          <div>
+            <b>Conectar de novo</b>
+            <div class="c">
+              Sai do WhatsApp e mostra um QR novo. Use para trocar de número ou trazer as conversas antigas.
+            </div>
+          </div>
+          <button id="reconectar" data-ic="girar">Conectar de novo</button>
+        </div>
+        <div class="linha">
+          <div>
+            <b>Apagar dados</b>
+            <div class="c">Você escolhe: só o que foi extraído, ou tudo. Nada é apagado no WhatsApp nem no Portal.</div>
+          </div>
+          <button id="apagar" class="perigo" data-ic="lixo">Apagar dados</button>
+        </div>
+      </section>
+      <div class="aviso" id="erro" hidden></div>
+      <div class="aviso" id="parado" hidden>
+        <p><b>O WhatsApp parou de funcionar aqui.</b> Mensagens novas podem não estar chegando.</p>
+        <button class="p">Ver o que houve</button>
+      </div>
+      <div class="aviso" id="hist" hidden>
+        <p>
+          <b>Falta trazer as conversas antigas.</b> O WhatsApp só manda o histórico no momento em que o aparelho é
+          conectado. Conecte de novo uma vez e leia o QR.
+        </p>
+        <button class="p">Conectar de novo e trazer o histórico</button>
+      </div>
+
+      <section id="sConv" hidden>
+        <div class="topo"><h2 data-ic="balao">Conversas</h2></div>
+        <div class="conv">
+          <div class="convLista">
+            <input id="convBusca" type="search" placeholder="Buscar nome ou número" aria-label="Buscar conversa" />
+            <div id="convLista"></div>
+          </div>
+          <div class="convChat" id="convChat" hidden>
+            <div class="convTopo">
+              <button id="convVolta" class="mini" aria-label="Voltar para a lista">‹</button>
+              <div>
+                <b id="convNome"></b>
+                <div class="c" id="convAuto"></div>
+              </div>
+              <div id="convAcoes"></div>
+            </div>
+            <div id="convMsgs" tabindex="0" aria-label="Mensagens"></div>
+            <form id="convForm">
+              <textarea
+                id="convTexto"
+                rows="1"
+                placeholder="Escreva uma mensagem"
+                aria-label="Escreva uma mensagem"
+                maxlength="3000"
+              ></textarea
+              ><button class="p" data-ic="enviar">Enviar</button>
+            </form>
+          </div>
+          <p class="c convVazio" id="convVazio">Escolha uma conversa ao lado.</p>
+        </div>
+      </section>
+      <section id="sAuto" hidden>
+        <div class="topo">
+          <h2 data-ic="conversa">Atendimento automático</h2>
+          <span class="selo" id="autoSelo"></span><button id="autoLiga" class="p"></button>
+        </div>
+        <p class="c">
+          Quando ligado, o assistente responde sozinho no WhatsApp: pergunta se a pessoa é motorista e quer se
+          cadastrar, pede os documentos, lê as fotos, pede de novo o que não deu para ler e monta a ficha. Se alguém da
+          equipe escrever na conversa, ele para naquele contato. <b>Enviar ao Portal continua com você.</b>
+        </p>
+        <div class="ajuste">
+          <div><b>Quem ele responde</b></div>
+          <div class="opc">
+            <label><input type="radio" name="autoModo" value="todos" /> Todos que escreverem</label
+            ><label><input type="radio" name="autoModo" value="marcados" /> Só os que eu escolher</label
+            ><button id="autoMarca" class="mini"></button>
+          </div>
+        </div>
+        <div class="ajuste" id="autoIa" hidden>
+          <div>
+            <b>Quem conversa</b>
+            <div class="c">Se uma falhar, a outra assume.</div>
+          </div>
+          <select aria-label="Qual IA conversa">
+            <option value="Groq">Groq (grátis)</option>
+            <option value="Claude">Claude (pago, usa seus créditos)</option>
+          </select>
+        </div>
+        <div class="ajuste" id="autoAudio" hidden>
+          <div>
+            <b>Áudios</b>
+            <div class="c">O áudio sai daqui para virar texto.</div>
+          </div>
+          <label><input type="checkbox" /> Entender áudios</label>
+        </div>
+        <details id="autoSaber" hidden>
+          <summary>Ensinar a IA sobre a JBG</summary>
+          <p>
+            Escreva o que ela pode responder: horário, endereço, telefone, tipos de caminhão, como carregar. Ela só usa
+            o que estiver aqui; o resto passa para a equipe. Não coloque senha nem dado de motorista: este texto vai
+            para a IA.
+          </p>
+          <textarea
+            maxlength="2500"
+            rows="7"
+            aria-label="O que a IA sabe sobre a JBG"
+            placeholder="Exemplo:&#10;Atendimento: segunda a sexta, das 8h às 18h.&#10;Depois do cadastro, a equipe entra em contato por este WhatsApp."
+          ></textarea
+          ><button class="mini p">Salvar</button> <span></span>
+        </details>
+      </section>
+      <section id="sAtend" hidden>
+        <h2 data-ic="pessoa">Atendimentos</h2>
+        <div id="autoLista"></div>
+      </section>
+
+      <section id="s0" hidden>
+        <h2 data-ic="historico">Histórico de extrações</h2>
+        <p class="c">Tudo o que você extraiu, com as fichas e o que foi corrigido. Fica guardado por 180 dias.</p>
+        <div id="historico"></div>
+        <div id="copia" class="barra" hidden>
+          <span class="c" style="flex: 1 1 260px" role="status"></span
+          ><button id="copiarJa" class="mini" data-ic="enviar">Fazer cópia agora</button
+          ><button id="recuperar" class="mini" data-ic="baixar">Recuperar do S3</button>
+        </div>
+      </section>
+
+      <section id="s1">
+        <h2 data-ic="pessoa">1. Escolha os contatos</h2>
+        <p class="c" id="resumo"></p>
+        <div class="barra">
+          <input
+            id="busca"
+            type="search"
+            placeholder="Buscar nome ou número"
+            aria-label="Buscar nome ou número"
+          /><label><input type="checkbox" id="comMsg" checked /> Só com mensagens</label
+          ><button id="limpar">Limpar seleção</button>
+        </div>
+        <div id="lista"></div>
+        <p class="c" id="sel" style="margin: 10px 0 0"></p>
+      </section>
+
+      <section id="s2">
+        <h2 data-ic="calendario">2. Escolha o período e o que extrair</h2>
+        <div class="barra">
+          <div class="data">
+            <label for="de">De</label>
+            <div class="cx">
+              <input id="de" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" /><button
+                type="button"
+                aria-label="Abrir calendário: De"
+              >
+                📅</button
+              ><input type="date" tabindex="-1" aria-hidden="true" />
+            </div>
+          </div>
+          <div class="data">
+            <label for="ate">Até</label>
+            <div class="cx">
+              <input id="ate" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" /><button
+                type="button"
+                aria-label="Abrir calendário: Até"
+              >
+                📅</button
+              ><input type="date" tabindex="-1" aria-hidden="true" />
+            </div>
+          </div>
+          <label><input type="checkbox" name="tipo" value="mensagem" checked /> Mensagens</label
+          ><label><input type="checkbox" name="tipo" value="imagem" checked /> Imagens</label
+          ><label><input type="checkbox" name="tipo" value="documento" checked /> Documentos</label
+          ><label><input type="checkbox" id="minhas" /> Incluir o que eu enviei</label>
+        </div>
+        <div class="barra">
+          <button class="p" id="extrair" data-ic="baixar">Extrair</button><span class="c" id="previa"></span>
+        </div>
+        <progress id="prog" hidden></progress>
+      </section>
+
+      <section id="s3" hidden>
+        <h2 data-ic="arquivo">3. O que foi extraído</h2>
+        <p class="c">
+          Pode deixar documentos de várias pessoas marcados: eles são separados pelo CPF, nome e placa, uma ficha para
+          cada uma.
+        </p>
+        <div class="barra" id="aberta">
+          <span class="c"></span><button id="nova" class="mini" data-ic="mais">Nova extração</button>
+        </div>
+        <div id="itens"></div>
+        <div class="pergunta" id="pergunta" hidden>
+          <b>Quer preencher a ficha do motorista com os itens marcados?</b><button id="nao">Agora não</button
+          ><button class="p ler" data-ic="magica">Preencher automaticamente</button
+          ><span class="c" id="adiantados" style="flex: 1 1 100%" hidden></span>
+        </div>
+        <div id="lendo" role="status" hidden>
+          <p></p>
+          <progress></progress>
+        </div>
+        <p class="erro" id="falha" role="alert" hidden></p>
+      </section>
+
+      <section id="s4" hidden>
+        <h2 data-ic="ver">4. Confira os dados</h2>
+        <p class="c">
+          <b>Verde: confirmado.</b> O que foi lido sem dúvida, ou digitado por você, já entra verde.
+          <b>Amarelo: não deu para saber de quem é o dado</b>, ou você marcou em dúvida. Compare com o documento e
+          clique no ✓, ou aperte Enter, para confirmar. Branco: preencha à mão. Antes de enviar, passe o olho nos
+          verdes: a leitura também pode errar.
+        </p>
+        <div id="fichas"></div>
+      </section>
+    </main>
+    <script src="/js/util.js"></script>
+    <script src="/js/estado.js"></script>
+    <script src="/js/extrair.js"></script>
+    <script src="/js/ficha.js"></script>
+    <script src="/js/situacao.js"></script>
+    <script src="/js/historico.js"></script>
+    <script src="/js/conversas.js"></script>
+    <script src="/js/automatico.js"></script>
+    <script src="/js/conta.js"></script>
+    <script src="/js/menu.js"></script>
+    <script src="/js/iniciar.js"></script>
+  </body>
+</html>

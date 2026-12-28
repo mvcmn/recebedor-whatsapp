@@ -1,0 +1,185 @@
+.ic {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button .ic + span,
+a.bt .ic + span {
+  margin-left: 6px;
+}
+h2 .ic,
+legend .ic,
+h3 .ic {
+  margin-right: 7px;
+  color: var(--v);
+}
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.topo h2 {
+  flex: 1;
+  min-width: 0;
+}
+.mini {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+section.fechada > :not(.topo):not(#aberta) {
+  display: none !important;
+}
+.comdoc.semdoc {
+  grid-template-columns: minmax(0, 1fr);
+}
+.comdoc.semdoc .visor {
+  position: static;
+  margin-bottom: 0;
+}
+.semdoc .visor > :not(.topo) {
+  display: none !important;
+}
+.campos button span {
+  display: inline;
+  font-size: inherit;
+  margin-bottom: 0;
+}
+.linha {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 4px;
+  border-bottom: 1px solid #f0f1f3;
+  flex-wrap: wrap;
+}
+.linha > div {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.selo {
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: #eef0f3;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.selo.ok {
+  background: #dcfce7;
+  color: #166534;
+}
+.selo.duv {
+  background: #fff1cc;
+  color: #7a4e00;
+}
+.selo.ruim {
+  background: #fee2e2;
+  color: #991b1b;
+}
+dialog {
+  border: 0;
+  border-radius: 14px;
+  padding: 22px;
+  max-width: min(480px, 92vw);
+  color: inherit;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+dialog p {
+  margin: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+.opcoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.opcoes b {
+  font-weight: 600;
+}
+.opcoes small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.opcoes button:has(small) {
+  flex: 1 1 100%;
+  text-align: left;
+}
+.ajuste {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid #f0f1f3;
+}
+.ajuste label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.ajuste select {
+  justify-self: start;
+  max-width: 100%;
+}
+.opc {
+  display: flex;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .ajuste {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.menuzinho {
+  position: relative;
+  margin: 0;
+}
+.menuzinho summary {
+  list-style: none;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid #cfd4dc;
+}
+.menuzinho summary::-webkit-details-marker {
+  display: none;
+}
+.menuzinho > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  background: #fff;
+  border: 1px solid var(--b);
+  border-radius: 11px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  padding: 6px;
+  z-index: 5;
+  width: max-content;
+}
+.menuzinho > div button {
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+.menuzinho > div button:hover {
+  background: #f3f4f6;
+}
+.perigo {
+  color: #991b1b;
+}
